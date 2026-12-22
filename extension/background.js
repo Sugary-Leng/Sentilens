@@ -18,7 +18,7 @@ async function handleLocalAnalyze(bv, pages = 1) {
     const res = await fetchWithTimeout(
       `${LOCAL_BASE}/api/v2/analyze?bv=${encodeURIComponent(bv)}&pages=${pages}`,
       {},
-      1500
+      450
     );
     if (!res.ok) {
       return { ok: false, offline: false, error: `HTTP ${res.status}` };
@@ -27,6 +27,15 @@ async function handleLocalAnalyze(bv, pages = 1) {
     return { ok: true, data };
   } catch (err) {
     return { ok: false, offline: true, error: String(err && err.message || err) };
+  }
+}
+
+async function handleLocalPing() {
+  try {
+    const res = await fetchWithTimeout(`${LOCAL_BASE}/v2`, { method: "HEAD" }, 350);
+    return { ok: Boolean(res && res.ok) };
+  } catch (_err) {
+    return { ok: false };
   }
 }
 
@@ -111,6 +120,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || !msg.type) return false;
   if (msg.type === "LOCAL_ANALYZE") {
     handleLocalAnalyze(msg.bv, msg.pages || 1).then(sendResponse);
+    return true;
+  }
+  if (msg.type === "LOCAL_PING") {
+    handleLocalPing().then(sendResponse);
     return true;
   }
   if (msg.type === "LOCAL_PROGRESS") {

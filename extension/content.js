@@ -365,6 +365,140 @@
       font-family: -apple-system, sans-serif;
     }
     .toast.show { opacity: 0.94; }
+
+    /* ---- Option A: Danmaku Laser-Scan & 360° Sonar Radar ---- */
+    @keyframes slSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes slSonarPulse {
+      0% { transform: scale(0.18); opacity: 0.65; }
+      100% { transform: scale(1.05); opacity: 0; }
+    }
+    @keyframes slBeamGlow {
+      0%, 100% { opacity: 0.72; box-shadow: 0 0 10px rgba(79,70,229,0.55), 0 0 22px rgba(79,70,229,0.22); }
+      50% { opacity: 1; box-shadow: 0 0 16px rgba(79,70,229,0.85), 0 0 32px rgba(79,70,229,0.38); }
+    }
+    @keyframes slDriftPos {
+      0% { transform: translateX(360px); color: #524F48; background: #EFECE6; border-color: #DFDBD2; opacity: 0; }
+      10% { opacity: 1; }
+      46% { color: #524F48; background: #EFECE6; border-color: #DFDBD2; }
+      52% { color: #2E6F68; background: #E6F2F0; border-color: #99D5CD; }
+      90% { opacity: 1; }
+      100% { transform: translateX(-220px); color: #2E6F68; background: #E6F2F0; border-color: #99D5CD; opacity: 0; }
+    }
+    @keyframes slDriftNeg {
+      0% { transform: translateX(360px); color: #524F48; background: #EFECE6; border-color: #DFDBD2; opacity: 0; }
+      10% { opacity: 1; }
+      46% { color: #524F48; background: #EFECE6; border-color: #DFDBD2; }
+      52% { color: #B64D4D; background: #FBEAEA; border-color: #E8B4B4; }
+      90% { opacity: 1; }
+      100% { transform: translateX(-220px); color: #B64D4D; background: #FBEAEA; border-color: #E8B4B4; opacity: 0; }
+    }
+    @keyframes slDriftSelf {
+      0% { transform: translateX(360px); color: #524F48; background: #EFECE6; border-color: #DFDBD2; opacity: 0; text-decoration: none; }
+      10% { opacity: 1; }
+      46% { color: #524F48; background: #EFECE6; border-color: #DFDBD2; text-decoration: none; opacity: 0.95; }
+      52% { color: #9CA3AF; background: #F3F2EF; border-color: #E5E1D8; text-decoration: line-through; opacity: 0.45; }
+      90% { opacity: 0.38; }
+      100% { transform: translateX(-220px); color: #9CA3AF; background: #F3F2EF; border-color: #E5E1D8; text-decoration: line-through; opacity: 0; }
+    }
+    @keyframes slShimmer {
+      0% { background-position: -220px 0; }
+      100% { background-position: 220px 0; }
+    }
+    @keyframes slCardIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .sl-card-in { animation: slCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .scan-stage {
+      position: relative;
+      height: 88px;
+      border-radius: 10px;
+      background: #FAF9F6;
+      border: 1px solid #E5E1D8;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    }
+    .scan-beam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(79,70,229,0.15), #4F46E5 50%, rgba(79,70,229,0.15));
+      animation: slBeamGlow 1.8s ease-in-out infinite;
+      z-index: 3;
+    }
+    .scan-pill {
+      position: absolute;
+      left: 0;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2.5px 9px;
+      border-radius: 999px;
+      border: 1px solid #DFDBD2;
+      font-family: var(--font-sans);
+      z-index: 2;
+    }
+    .scan-pill.pos { animation: slDriftPos 4.2s linear infinite; }
+    .scan-pill.neg { animation: slDriftNeg 4.6s linear infinite; }
+    .scan-pill.self { animation: slDriftSelf 4.4s linear infinite; }
+    .sonar-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 4px 0 6px;
+    }
+    .sonar-sweep {
+      transform-origin: 118px 109px;
+      animation: slSpin 2.4s linear infinite;
+    }
+    .sonar-ring {
+      transform-origin: 118px 109px;
+      animation: slSonarPulse 2.2s ease-out infinite;
+    }
+    .load-status {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-top: 2px;
+      font-family: var(--font-sans);
+    }
+    .load-legend {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 7px;
+      font-size: 10.5px;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+    }
+    .load-legend i {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .skel-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 34px;
+      gap: 10px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .skel-line {
+      height: 10px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #ECE9E2 25%, #F6F4EF 50%, #ECE9E2 75%);
+      background-size: 440px 100%;
+      animation: slShimmer 1.4s ease-in-out infinite;
+    }
   `;
 
   shadow.innerHTML = `
@@ -401,6 +535,8 @@
   let currentBV = null;
   let lastAnalyzedBV = null;
   let pollTimer = null;
+  let hotUpgradeTimer = null;
+  let hotUpgrading = false;
   let activeTab = "quotes";
   let filterDim = null;
   let lastData = null;
@@ -525,6 +661,113 @@
     return `<svg viewBox="0 0 236 218">${defs}${rings}${axes}${area}${nodes}</svg>`;
   }
 
+  function buildSonarSVG() {
+    const cx = 118, cy = 109, R = 75;
+    const angles = DIMS.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
+    const pt = (r, i) => [cx + r * Math.cos(angles[i]), cy + r * Math.sin(angles[i])];
+    const polyStr = (r) => angles.map((_, i) => pt(r, i).join(",")).join(" ");
+
+    let rings = [0.25, 0.5, 0.75, 1].map((f) =>
+      `<polygon points="${polyStr(R * f)}" fill="none" stroke="#E5E1D8" stroke-width="1"/>`
+    ).join("");
+    const axes = angles.map((_, i) => {
+      const [x, y] = pt(R, i);
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E5E1D8" stroke-width="1"/>`;
+    }).join("");
+    const labels = DIMS.map((d, i) => {
+      const [lx, ly] = pt(R + 19, i);
+      const [dx, dy] = pt(R * 0.78, i);
+      return `
+        <circle cx="${dx}" cy="${dy}" r="3.2" fill="#4F46E5" opacity="0.45"/>
+        <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#8D8980">${d}</text>`;
+    }).join("");
+
+    // Sweep wedge (60 deg arc)
+    const sx = cx + R * Math.cos(-Math.PI / 2);
+    const sy = cy + R * Math.sin(-Math.PI / 2);
+    const ex = cx + R * Math.cos(-Math.PI / 2 + Math.PI / 3);
+    const ey = cy + R * Math.sin(-Math.PI / 2 + Math.PI / 3);
+
+    return `<svg viewBox="0 0 236 218" width="218" height="202">
+      <defs>
+        <radialGradient id="slSonarGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.28"/>
+        </radialGradient>
+      </defs>
+      ${rings}${axes}
+      <circle class="sonar-ring" cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#4F46E5" stroke-width="1.6"/>
+      <g class="sonar-sweep">
+        <path d="M ${cx} ${cy} L ${sx} ${sy} A ${R} ${R} 0 0 1 ${ex} ${ey} Z" fill="url(#slSonarGrad)"/>
+        <line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#4F46E5" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+      <circle cx="${cx}" cy="${cy}" r="3.5" fill="#4F46E5"/>
+      ${labels}
+    </svg>`;
+  }
+
+  function renderLoadingStage(bv, statusText) {
+    titleEl.textContent = `正在扫描 ${bv} …`;
+    bodyEl.innerHTML = `
+      <div class="card sl-card-in">
+        <div class="sec-head"><span>弹幕光流 · 实时染色</span><span style="font-weight:400;color:var(--ink-3)">体验口径过滤</span></div>
+        <div class="scan-stage">
+          <div class="scan-beam"></div>
+          <span class="scan-pill pos" style="top:10px;animation-delay:-0.4s">画质超清像电影</span>
+          <span class="scan-pill pos" style="top:10px;animation-delay:-2.5s">讲得清楚秒懂</span>
+          <span class="scan-pill self" style="top:35px;animation-delay:-1.2s">文科生听不懂</span>
+          <span class="scan-pill self" style="top:35px;animation-delay:-3.4s">我脑子炸了</span>
+          <span class="scan-pill neg" style="top:60px;animation-delay:-0.9s">这里跳步讲错了</span>
+          <span class="scan-pill neg" style="top:60px;animation-delay:-3.1s">底噪有点刺耳</span>
+        </div>
+        <div class="load-legend">
+          <span><i style="background:#2E6F68"></i>正向</span>
+          <span><i style="background:#B64D4D"></i>真批评</span>
+          <span><i style="background:#9CA3AF"></i>自嘲剔除</span>
+        </div>
+      </div>
+      <div class="card sl-card-in">
+        <div class="sec-head"><span>五维声呐扫描</span><span style="font-weight:400;color:var(--accent)">LIVE</span></div>
+        <div class="sonar-wrap">${buildSonarSVG()}</div>
+        <div class="load-status" id="slLoadMsg">${esc(statusText || "正在准备分析…")}</div>
+        <div style="margin-top:10px">
+          ${DIMS.map(() => `<div class="skel-row"><div class="skel-line"></div><div class="skel-line"></div><div class="skel-line"></div></div>`).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function updateLoadingMsg(msg) {
+    const el = bodyEl.querySelector("#slLoadMsg");
+    if (el) el.textContent = msg;
+  }
+
+  function stopHotUpgrade() {
+    if (hotUpgradeTimer) {
+      clearInterval(hotUpgradeTimer);
+      hotUpgradeTimer = null;
+    }
+    hotUpgrading = false;
+  }
+
+  function startHotUpgradeWatcher(bv) {
+    stopHotUpgrade();
+    hotUpgradeTimer = setInterval(async () => {
+      if (!drawer.classList.contains("open")) return;
+      if (getBV() !== bv || !lastData || lastData.model_backend !== "browser-lexicon") {
+        stopHotUpgrade();
+        return;
+      }
+      if (hotUpgrading) return;
+      const ping = await sendMsg({ type: "LOCAL_PING" });
+      if (ping && ping.ok) {
+        hotUpgrading = true;
+        modeEl.textContent = "接管中…";
+        runAnalysis(bv, true, true);
+      }
+    }, 4000);
+  }
+
   function renderData(res) {
     lastData = res;
     titleEl.textContent = `${res.title || res.bvid} · ${res.owner || ""}`;
@@ -613,25 +856,25 @@
         : `<div class="empty">${filterDim ? `「${esc(filterDim)}」暂无相关热评` : "未抓到热评（登录 B 站或配置 SESSDATA 可获取更多）"}</div>`);
 
     bodyEl.innerHTML = `
-      <div class="badge-bar">${modeTip}</div>
-      <div class="card">
+      <div class="badge-bar sl-card-in">${modeTip}</div>
+      <div class="card sl-card-in">
         <div class="metrics">
           <div><div class="m-val">${fmtNum(res.n_danmaku)}</div><div class="m-lab">弹幕样本</div></div>
           <div><div class="m-val">${res.complaint_rate != null ? (res.complaint_rate * 100).toFixed(1) + "%" : "—"}</div><div class="m-lab">负面信号</div></div>
           <div><div class="m-val">${fmtNum((res.comment_stats && res.comment_stats.n) || 0)}</div><div class="m-lab">热评条数</div></div>
         </div>
       </div>
-      <div class="card">
+      <div class="card sl-card-in">
         <div class="sec-head"><span>五维体验雷达</span><span style="font-weight:400;color:var(--ink-3)">点维度可筛选例句</span></div>
         <div class="radar-wrap" id="slRadarWrap">${buildRadarSVG(scores, filterDim)}</div>
         <div>${dimRows}</div>
       </div>
       ${counts.length ? `
-      <div class="card">
+      <div class="card sl-card-in">
         <div class="sec-head"><span>5 分钟负面时间轴</span><span style="font-weight:400;color:var(--ink-3)">${counts.length <= 1 ? "短视频总览" : "点击柱子秒跳"}</span></div>
         ${heatHtml}
       </div>` : ""}
-      <div class="card">
+      <div class="card sl-card-in">
         <div class="tabs-bar">
           <div class="tabs">
             <button class="tab${activeTab === "quotes" ? " active" : ""}" data-tab="quotes">弹幕例句 · ${allQuotes.length}</button>
@@ -677,21 +920,27 @@
     });
   }
 
-  async function runAnalysis(bv, force = false) {
+  async function runAnalysis(bv, force = false, silent = false) {
     if (!bv) {
+      stopHotUpgrade();
       bodyEl.innerHTML = `<div class="empty">当前页面未检测到 BV 号</div>`;
       return;
     }
     if (!force && bv === lastAnalyzedBV && lastData) return;
     clearInterval(pollTimer);
-    lastAnalyzedBV = bv;
-    modeEl.textContent = "分析中";
-    bodyEl.innerHTML = `<div class="empty">正在检测本地 BERT v3 服务并分析 ${esc(bv)}…</div>`;
+    if (!silent) {
+      stopHotUpgrade();
+      lastAnalyzedBV = bv;
+      modeEl.textContent = "扫描中";
+      renderLoadingStage(bv, "正在探测本地 BERT v3 引擎…");
+    }
 
     const local = await sendMsg({ type: "LOCAL_ANALYZE", bv, pages: 1 });
     if (local.ok && local.data && !local.data.error) {
       if (local.data.cached && local.data.result) {
+        stopHotUpgrade();
         renderData(local.data.result);
+        if (silent) showToast("已无缝接管为本地 BERT v3 引擎");
         return;
       }
       // Poll local progress for preview -> BERT v3 upgrade
@@ -700,27 +949,39 @@
         const p = await sendMsg({ type: "LOCAL_PROGRESS", bv, pages: 1 });
         if (!p.ok || !p.data) return;
         const j = p.data;
-        if (j.preview && !j.done && !showedPreview) {
+        if (!silent && !showedPreview && j.stage) {
+          updateLoadingMsg(`${j.stage}${j.detail ? " · " + j.detail : ""}`);
+        }
+        if (!silent && j.preview && !j.done && !showedPreview) {
           showedPreview = true;
           renderData(j.preview);
         }
         if (j.done || j.error) {
           clearInterval(pollTimer);
+          hotUpgrading = false;
           if (j.result && !j.result.error) {
+            stopHotUpgrade();
             renderData(j.result);
-          } else {
+            if (silent) showToast("已无缝接管为本地 BERT v3 引擎");
+          } else if (!silent) {
             bodyEl.innerHTML = `<div class="empty">分析失败：${esc(j.error || (j.result && j.result.error) || "未知错误")}</div>`;
           }
         }
       };
-      pollTimer = setInterval(poll, 250);
+      pollTimer = setInterval(poll, 220);
       poll();
       return;
     }
 
-    // Fallback: zero-backend browser lexicon engine
-    modeEl.textContent = "浏览器抓取";
-    bodyEl.innerHTML = `<div class="empty">未检测到本地 BERT v3，自动切换浏览器免后端模式…</div>`;
+    if (silent) {
+      hotUpgrading = false;
+      modeEl.textContent = "免后端词表";
+      return;
+    }
+
+    // Seamless fallback: zero-backend browser lexicon engine + background hot-upgrade watcher
+    modeEl.textContent = "扫描中";
+    updateLoadingMsg("本地 BERT v3 未启动 · 自动切换浏览器免后端引擎抓取弹幕…");
     const fb = await sendMsg({ type: "BILI_FETCH_BROWSER", bv });
     if (!fb.ok) {
       modeEl.textContent = "失败";
@@ -729,6 +990,7 @@
     }
     const result = self.SentilensLexicon.analyze(fb.view, fb.xmlText, fb.replies || []);
     renderData(result);
+    startHotUpgradeWatcher(bv);
   }
 
   function openDrawer() {
@@ -739,7 +1001,10 @@
   }
 
   pill.addEventListener("click", openDrawer);
-  shadow.getElementById("slClose").addEventListener("click", () => drawer.classList.remove("open"));
+  shadow.getElementById("slClose").addEventListener("click", () => {
+    drawer.classList.remove("open");
+    stopHotUpgrade();
+  });
   shadow.getElementById("slRefresh").addEventListener("click", () => runAnalysis(getBV(), true));
 
   // Watch Bilibili SPA route changes
@@ -750,6 +1015,7 @@
       filterDim = null;
       lastData = null;
       lastAnalyzedBV = null;
+      stopHotUpgrade();
       if (drawer.classList.contains("open")) {
         runAnalysis(bv, true);
       }
