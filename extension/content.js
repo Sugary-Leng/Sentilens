@@ -1,0 +1,630 @@
+// Sentilens Shadow DOM floating sidebar for Bilibili video pages
+(function () {
+  if (document.getElementById("sentilens-ext-root")) return;
+
+  const DIMS = ["内容", "讲解", "画面", "音频", "节奏"];
+  const GATE_MIN = 5;
+
+  const host = document.createElement("div");
+  host.id = "sentilens-ext-root";
+  document.documentElement.appendChild(host);
+  const shadow = host.attachShadow({ mode: "open" });
+
+  const STYLE = `
+    :host {
+      all: initial;
+      --paper: #F7F6F3;
+      --card: #FFFFFF;
+      --ink: #1C1B18;
+      --ink-2: #5E5B54;
+      --ink-3: #8F8B82;
+      --line: #E6E3DC;
+      --accent: #4F46E5;
+      --accent-soft: #EEF2FF;
+      --good: #2E6F68;
+      --warn: #AE7C4F;
+      --bad: #B64D4D;
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    .pill {
+      position: fixed;
+      right: 16px;
+      bottom: 84px;
+      z-index: 2147483000;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid #DCD8CE;
+      background: rgba(247, 246, 243, 0.96);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(28, 27, 24, 0.14);
+      backdrop-filter: blur(8px);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .pill:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 28px rgba(79, 70, 229, 0.18);
+    }
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+    }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 420px;
+      max-width: 94vw;
+      height: 100vh;
+      z-index: 2147483001;
+      background: var(--paper);
+      color: var(--ink);
+      border-left: 1px solid var(--line);
+      box-shadow: -12px 0 40px rgba(28, 27, 24, 0.16);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer.open { transform: translateX(0); }
+    .hdr {
+      padding: 14px 16px 12px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .brand span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .sub-title {
+      font-size: 12px;
+      color: var(--ink-2);
+      margin-top: 4px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hdr-acts { display: flex; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink-2);
+      cursor: pointer;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .badge-bar {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink-2);
+      background: #EFECE6;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .badge-bar b { color: var(--accent); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 2px 10px rgba(28, 27, 24, 0.04);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+    }
+    .m-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      font-family: "Georgia", serif;
+    }
+    .m-lab {
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 2px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .radar-wrap { display: flex; justify-content: center; padding: 2px 0; }
+    .radar-wrap svg { width: 230px; height: 215px; overflow: visible; }
+    .dim-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 48px 54px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      transition: background 0.15s ease;
+    }
+    .dim-row:hover, .dim-row.active { background: var(--accent-soft); }
+    .bar-bg { height: 7px; border-radius: 99px; background: #ECE9E2; overflow: hidden; }
+    .bar-fg { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+    .dim-score { text-align: right; font-weight: 700; font-family: Georgia, serif; }
+    .dim-vol { text-align: right; font-size: 11px; color: var(--ink-3); font-family: -apple-system, sans-serif; }
+    .sec-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .heat {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 44px;
+      padding-top: 4px;
+    }
+    .heat-bar {
+      flex: 1;
+      min-width: 6px;
+      background: #C7D2FE;
+      border-radius: 3px 3px 1px 1px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .heat-bar:hover { background: var(--accent); }
+    .heat-bar.peak { background: var(--bad); }
+    .tabs {
+      display: flex;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 8px;
+    }
+    .tab {
+      background: none;
+      border: none;
+      padding: 4px 0 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-3);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      font-family: inherit;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .quote {
+      padding: 7px 9px;
+      border-left: 3px solid var(--line);
+      background: #FAF9F6;
+      border-radius: 0 7px 7px 0;
+      margin-bottom: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .quote.neg { border-left-color: var(--bad); }
+    .quote.pos { border-left-color: var(--good); }
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+      font-size: 11px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .q-tag {
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .q-tag.neg { background: #FBEAEA; color: var(--bad); }
+    .q-tag.pos { background: #E6F2F0; color: var(--good); }
+    .seek-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: underline dashed;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    .seek-btn:hover { color: #312E81; }
+    .empty {
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 12px;
+      padding: 18px 8px;
+    }
+    .toast {
+      position: fixed;
+      right: 438px;
+      bottom: 84px;
+      z-index: 2147483002;
+      background: #1C1B18;
+      color: #FFFFFF;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      font-family: -apple-system, sans-serif;
+    }
+    .toast.show { opacity: 0.94; }
+  `;
+
+  shadow.innerHTML = `
+    <style>${STYLE}</style>
+    <button class="pill" id="slPill" title="打开 Sentilens 五维弹幕体检雷达">
+      <i class="pill-dot"></i>
+      <span>Sentilens</span>
+    </button>
+    <aside class="drawer" id="slDrawer" aria-label="Sentilens 侧边栏">
+      <div class="hdr">
+        <div style="min-width:0">
+          <div class="brand">Sentilens <span id="slMode">待命</span></div>
+          <div class="sub-title" id="slTitle">打开 B 站视频后点击刷新</div>
+        </div>
+        <div class="hdr-acts">
+          <button class="icon-btn" id="slRefresh" title="重新分析">↻</button>
+          <button class="icon-btn" id="slClose" title="收起">✕</button>
+        </div>
+      </div>
+      <div class="body" id="slBody">
+        <div class="empty">正在等待启动分析…</div>
+      </div>
+    </aside>
+    <div class="toast" id="slToast"></div>
+  `;
+
+  const pill = shadow.getElementById("slPill");
+  const drawer = shadow.getElementById("slDrawer");
+  const modeEl = shadow.getElementById("slMode");
+  const titleEl = shadow.getElementById("slTitle");
+  const bodyEl = shadow.getElementById("slBody");
+  const toastEl = shadow.getElementById("slToast");
+
+  let currentBV = null;
+  let lastAnalyzedBV = null;
+  let pollTimer = null;
+  let activeTab = "quotes";
+  let lastData = null;
+  let toastTimer = null;
+
+  function getBV() {
+    const m = location.pathname.match(/BV[0-9A-Za-z]{10}/);
+    return m ? m[0] : null;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function showToast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+  }
+
+  function seekVideo(sec) {
+    const v = document.querySelector("video");
+    if (!v) {
+      showToast("未找到当前页播放器");
+      return;
+    }
+    const target = Math.max(0, Number(sec || 0));
+    v.currentTime = target;
+    v.play && v.play().catch(() => {});
+    const mm = String(Math.floor(target / 60)).padStart(2, "0");
+    const ss = String(Math.floor(target % 60)).padStart(2, "0");
+    showToast(`已跳转到 ${mm}:${ss}`);
+  }
+
+  function parseSec(q) {
+    if (typeof q.sec === "number") return q.sec;
+    const m = String(q.t || "").match(/(\d+):(\d+)/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : 0;
+  }
+
+  function sendMsg(msg) {
+    return new Promise((resolve) => {
+      chrome.runtime.sendMessage(msg, (resp) => resolve(resp || { ok: false, error: "无响应" }));
+    });
+  }
+
+  function fmtNum(n) {
+    n = Number(n || 0);
+    if (n >= 10000) return (n / 10000).toFixed(1) + "万";
+    return String(n);
+  }
+
+  function barColor(score) {
+    if (score >= 80) return "linear-gradient(90deg,#2E6F68,#4B9C94)";
+    if (score >= 65) return "linear-gradient(90deg,#AE7C4F,#D2A273)";
+    return "linear-gradient(90deg,#B64D4D,#D47777)";
+  }
+
+  function wilson(pos, neg) {
+    const n = pos + neg;
+    if (!n) return null;
+    const z = 1.96;
+    const p = pos / n;
+    const d = 1 + (z * z) / n;
+    const c = (p + (z * z) / (2 * n)) / d;
+    const h = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+    return [Math.max(0, Math.round((c - h) * 100)), Math.min(100, Math.round((c + h) * 100))];
+  }
+
+  function buildRadarSVG(scores) {
+    const cx = 115, cy = 108, R = 74;
+    const angles = DIMS.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
+    const pt = (r, i) => [cx + r * Math.cos(angles[i]), cy + r * Math.sin(angles[i])];
+    const polyStr = (r) => angles.map((_, i) => pt(r, i).join(",")).join(" ");
+
+    let rings = [0.25, 0.5, 0.75, 1].map((f) =>
+      `<polygon points="${polyStr(R * f)}" fill="none" stroke="#E5E1D8" stroke-width="1"/>`
+    ).join("");
+    rings += `<circle cx="${cx}" cy="${cy}" r="${R * 0.16}" fill="none" stroke="#C4BFB5" stroke-dasharray="3 3" stroke-width="1"/>`;
+    const axes = angles.map((_, i) => {
+      const [x, y] = pt(R, i);
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E5E1D8" stroke-width="1"/>`;
+    }).join("");
+
+    const validPts = [];
+    const dots = DIMS.map((d, i) => {
+      const s = (scores && scores[d]) || {};
+      const gated = d === "节奏" || s.score == null || Number(s.volume || 0) < GATE_MIN;
+      const r = gated ? R * 0.16 : R * Math.max(0.16, s.score / 100);
+      const [x, y] = pt(r, i);
+      if (!gated) validPts.push(`${x},${y}`);
+      const [lx, ly] = pt(R + 18, i);
+      return `
+        <circle cx="${x}" cy="${y}" r="${gated ? 3.5 : 4.2}"
+          fill="${gated ? "#FFFFFF" : "#4F46E5"}"
+          stroke="${gated ? "#9CA3AF" : "#FFFFFF"}" stroke-width="${gated ? 1.5 : 1.2}"/>
+        <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="600"
+          fill="${gated ? "#8F8B82" : "#1C1B18"}">${d}</text>`;
+    }).join("");
+
+    const area = validPts.length >= 3
+      ? `<polygon points="${validPts.join(" ")}" fill="rgba(79,70,229,0.14)" stroke="#4F46E5" stroke-width="1.8"/>`
+      : "";
+
+    return `<svg viewBox="0 0 230 215">${rings}${axes}${area}${dots}</svg>`;
+  }
+
+  function renderData(res) {
+    lastData = res;
+    titleEl.textContent = `${res.title || res.bvid} · ${res.owner || ""}`;
+
+    let modeLabel = "BERT v3";
+    let modeTip = "已连接本地 <b>BERT v3</b> 引擎（体验口径 F1 88.5%）· 含高赞热评融合。";
+    if (res.model_backend === "preview") {
+      modeLabel = "秒出预览";
+      modeTip = "⚡ <b>词表秒出预览</b> · 本地 BERT v3 正在后台精算并融合热评，即将自动刷新…";
+    } else if (res.model_backend === "browser-lexicon") {
+      modeLabel = "免后端词表";
+      modeTip = "当前为<b>浏览器免后端模式（词表）</b>，无需 Python 即可体验；启动本地 <code>app_lite.py</code> 可自动解锁 BERT v3。";
+    } else if (res.model_backend === "lexicon") {
+      modeLabel = "词表降级";
+      modeTip = "本地服务未加载模型权重，当前使用词表降级模式。";
+    }
+    modeEl.textContent = modeLabel;
+
+    const scores = res.scores || {};
+    const dimRows = DIMS.map((d) => {
+      const s = scores[d] || {};
+      const vol = Number(s.volume || 0);
+      const gated = d === "节奏" || s.score == null || vol < GATE_MIN;
+      const ci = (!gated && s.pos != null) ? wilson(Number(s.pos || 0), Number(s.neg || 0)) : null;
+      return `
+        <div class="dim-row" data-dim="${d}">
+          <span>${d}</span>
+          <div class="bar-bg"><div class="bar-fg" style="width:${gated ? 0 : s.score}%;background:${gated ? "#D1CCC2" : barColor(s.score)}"></div></div>
+          <span class="dim-score" style="color:${gated ? "var(--ink-3)" : "var(--ink)"}">${gated ? "—" : s.score.toFixed(0)}</span>
+          <span class="dim-vol" title="${ci ? `Wilson 95% 区间 [${ci[0]}%, ${ci[1]}%]` : "样本不足 GATE_MIN=5 或节奏只报量"}">${vol}条</span>
+        </div>`;
+    }).join("");
+
+    const counts = (res.heatmap && res.heatmap.counts) || [];
+    const mx = Math.max(1, ...counts);
+    const heatBars = counts.map((c, i) => `
+      <div class="heat-bar${c === mx && c > 0 ? " peak" : ""}"
+        style="height:${Math.max(8, Math.round((c / mx) * 100))}%"
+        data-seek="${i * 300}"
+        title="${i * 5}-${(i + 1) * 5} 分钟：${c} 条负面信号（点击跳转）"></div>`).join("");
+
+    // Collect evidence quotes
+    const allQuotes = [];
+    for (const d of DIMS) {
+      const q = (res.quotes && res.quotes[d]) || {};
+      for (const x of (q.neg || []).slice(0, 2)) allQuotes.push({ dim: d, pol: "neg", ...x });
+      for (const x of (q.pos || []).slice(0, 2)) allQuotes.push({ dim: d, pol: "pos", ...x });
+    }
+    const comments = res.comments || [];
+
+    const evHtml = activeTab === "quotes"
+      ? (allQuotes.length
+        ? allQuotes.slice(0, 12).map((q) => `
+            <div class="quote ${q.pol}">
+              <div class="q-meta">
+                <span class="q-tag ${q.pol}">${q.pol === "neg" ? "负" : "正"}</span>
+                <span>${esc(q.dim)}</span>
+                <button class="seek-btn" data-seek="${parseSec(q)}">${esc(q.t || "00:00")} ↗</button>
+              </div>
+              <div>${esc(q.text)}</div>
+            </div>`).join("")
+        : `<div class="empty">暂无高置信度弹幕例句</div>`)
+      : (comments.length
+        ? comments.slice(0, 20).map((c) => `
+            <div class="quote ${c.pol === "neg" ? "neg" : (c.pol === "pos" ? "pos" : "")}">
+              <div class="q-meta">
+                <span>👍 ${fmtNum(c.like)}</span>
+                ${(c.dims || []).length ? `<span>${esc(c.dims.join(" / "))}</span>` : ""}
+              </div>
+              <div>${esc(c.text)}</div>
+            </div>`).join("")
+        : `<div class="empty">未抓到热评（登录 B 站或配置 SESSDATA 可获取更多）</div>`);
+
+    bodyEl.innerHTML = `
+      <div class="badge-bar">${modeTip}</div>
+      <div class="card">
+        <div class="metrics">
+          <div><div class="m-val">${fmtNum(res.n_danmaku)}</div><div class="m-lab">弹幕样本</div></div>
+          <div><div class="m-val">${res.complaint_rate != null ? (res.complaint_rate * 100).toFixed(1) + "%" : "—"}</div><div class="m-lab">负面信号</div></div>
+          <div><div class="m-val">${fmtNum((res.comment_stats && res.comment_stats.n) || 0)}</div><div class="m-lab">热评条数</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sec-head"><span>五维体验雷达</span><span style="font-weight:400;color:var(--ink-3)">空心点＝守门未评分</span></div>
+        <div class="radar-wrap">${buildRadarSVG(scores)}</div>
+        <div>${dimRows}</div>
+      </div>
+      ${counts.length ? `
+      <div class="card">
+        <div class="sec-head"><span>5 分钟负面时间轴</span><span style="font-weight:400;color:var(--ink-3)">点击柱子秒跳</span></div>
+        <div class="heat">${heatBars}</div>
+      </div>` : ""}
+      <div class="card">
+        <div class="tabs">
+          <button class="tab${activeTab === "quotes" ? " active" : ""}" data-tab="quotes">弹幕例句 · ${allQuotes.length}</button>
+          <button class="tab${activeTab === "comments" ? " active" : ""}" data-tab="comments">高赞热评 · ${comments.length}</button>
+        </div>
+        <div>${evHtml}</div>
+      </div>
+    `;
+
+    bodyEl.querySelectorAll("[data-seek]").forEach((el) => {
+      el.addEventListener("click", () => seekVideo(Number(el.getAttribute("data-seek"))));
+    });
+    bodyEl.querySelectorAll("[data-tab]").forEach((el) => {
+      el.addEventListener("click", () => {
+        activeTab = el.getAttribute("data-tab");
+        if (lastData) renderData(lastData);
+      });
+    });
+  }
+
+  async function runAnalysis(bv, force = false) {
+    if (!bv) {
+      bodyEl.innerHTML = `<div class="empty">当前页面未检测到 BV 号</div>`;
+      return;
+    }
+    if (!force && bv === lastAnalyzedBV && lastData) return;
+    clearInterval(pollTimer);
+    lastAnalyzedBV = bv;
+    modeEl.textContent = "分析中";
+    bodyEl.innerHTML = `<div class="empty">正在检测本地 BERT v3 服务并分析 ${esc(bv)}…</div>`;
+
+    const local = await sendMsg({ type: "LOCAL_ANALYZE", bv, pages: 1 });
+    if (local.ok && local.data && !local.data.error) {
+      if (local.data.cached && local.data.result) {
+        renderData(local.data.result);
+        return;
+      }
+      // Poll local progress for preview -> BERT v3 upgrade
+      let showedPreview = false;
+      const poll = async () => {
+        const p = await sendMsg({ type: "LOCAL_PROGRESS", bv, pages: 1 });
+        if (!p.ok || !p.data) return;
+        const j = p.data;
+        if (j.preview && !j.done && !showedPreview) {
+          showedPreview = true;
+          renderData(j.preview);
+        }
+        if (j.done || j.error) {
+          clearInterval(pollTimer);
+          if (j.result && !j.result.error) {
+            renderData(j.result);
+          } else {
+            bodyEl.innerHTML = `<div class="empty">分析失败：${esc(j.error || (j.result && j.result.error) || "未知错误")}</div>`;
+          }
+        }
+      };
+      pollTimer = setInterval(poll, 250);
+      poll();
+      return;
+    }
+
+    // Fallback: zero-backend browser lexicon engine
+    modeEl.textContent = "浏览器抓取";
+    bodyEl.innerHTML = `<div class="empty">未检测到本地 BERT v3，自动切换浏览器免后端模式…</div>`;
+    const fb = await sendMsg({ type: "BILI_FETCH_BROWSER", bv });
+    if (!fb.ok) {
+      modeEl.textContent = "失败";
+      bodyEl.innerHTML = `<div class="empty">${esc(fb.error || "抓取失败，请稍后重试")}</div>`;
+      return;
+    }
+    const result = self.SentilensLexicon.analyze(fb.view, fb.xmlText, fb.replies || []);
+    renderData(result);
+  }
+
+  function openDrawer() {
+    drawer.classList.add("open");
+    const bv = getBV();
+    currentBV = bv;
+    runAnalysis(bv, false);
+  }
+
+  pill.addEventListener("click", openDrawer);
+  shadow.getElementById("slClose").addEventListener("click", () => drawer.classList.remove("open"));
+  shadow.getElementById("slRefresh").addEventListener("click", () => runAnalysis(getBV(), true));
+
+  // Watch Bilibili SPA route changes
+  setInterval(() => {
+    const bv = getBV();
+    if (bv && bv !== currentBV) {
+      currentBV = bv;
+      lastData = null;
+      lastAnalyzedBV = null;
+      if (drawer.classList.contains("open")) {
+        runAnalysis(bv, true);
+      }
+    }
+  }, 700);
+})();

@@ -63,6 +63,19 @@ Open `http://127.0.0.1:5000/v2` in your browser.
 
 ---
 
+## Browser Extension (Edge / Chrome · v0.2 Dual-Engine)
+
+Watch Bilibili videos with the **Sentilens** 5-dimension radar docked on the right side of the page — click any timestamp or timeline bar to seek the current player directly:
+
+1. Open `edge://extensions` (or `chrome://extensions`) and enable **Developer mode**.
+2. Click **Load unpacked** and select `extension/`.
+3. Open any Bilibili video and click the floating **Sentilens** pill on the bottom-right.
+
+- **With local backend running (`python src/app_lite.py`)**: Automatically connects to `127.0.0.1:5000` for full **BERT v3** scoring (`F1 88.5%`) + hot-comment fusion.
+- **Zero-backend mode**: If no local server is detected, automatically switches to the built-in browser lexicon engine — no Python or weights required.
+
+---
+
 ## Optional: Full Hot-Comment Pagination
 
 Without login cookies, Bilibili's reply API only returns the top 3 hot comments. To fetch full `like >= 100` hot comments:
