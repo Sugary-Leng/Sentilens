@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Sentilens · B站弹幕五维体检雷达",
   "version": "0.2.0",
-  "description": "在 B 站播放页右侧一键查看弹幕与热评五维体验雷达。自动连接本地 BERT v3 服务，无本地环境时自动切换浏览器端词表模式。",
+  "description": "在 B 站播放页右侧一键查看弹幕与热评五维体验雷达。采用 MARGIN 编辑部视觉 + 暗房 3D 光学棱镜，自动连接本地 BERT v3 引擎，无后端时秒切浏览器词表模式。",
   "permissions": [
     "storage"
   ],
@@ -11,6 +11,16 @@
     "http://localhost:5000/*",
     "https://api.bilibili.com/*",
     "https://comment.bilibili.com/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/*.woff2"
+      ],
+      "matches": [
+        "https://www.bilibili.com/*"
+      ]
+    }
   ],
   "background": {
     "service_worker": "background.js"
