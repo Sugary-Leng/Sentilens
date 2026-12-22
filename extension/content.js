@@ -218,9 +218,10 @@
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 5px;
-      height: 50px;
-      padding: 4px 2px 0;
+      gap: 6px;
+      height: 54px;
+      padding: 8px 4px 0;
+      border-bottom: 1px solid #DDD8CE;
     }
     .heat-col {
       flex: 1;
@@ -229,52 +230,92 @@
       align-items: center;
       justify-content: flex-end;
       height: 100%;
+      cursor: pointer;
     }
     .heat-bar {
+      position: relative;
       width: 100%;
-      max-width: 44px;
-      min-width: 8px;
-      background: linear-gradient(180deg, #818CF8, #C7D2FE);
-      border-radius: 4px 4px 2px 2px;
-      cursor: pointer;
-      transition: transform 0.15s ease, filter 0.15s ease;
+      max-width: 16px;
+      min-width: 5px;
+      background: linear-gradient(180deg, #98A5C4, #D1D6E4);
+      border-radius: 99px 99px 2px 2px;
+      transition: transform 0.16s ease, background 0.16s ease, filter 0.16s ease;
     }
-    .heat-bar:hover { transform: translateY(-2px); filter: brightness(0.92); }
-    .heat-bar.peak { background: linear-gradient(180deg, #B64D4D, #DC9A9A); }
+    .heat-col:hover .heat-bar {
+      background: linear-gradient(180deg, #4F46E5, #A5B4FC);
+      transform: scaleY(1.06);
+      transform-origin: bottom;
+    }
+    .heat-bar.peak {
+      background: linear-gradient(180deg, #B64D4D, #DCABA9);
+    }
+    .heat-bar.peak::after {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #B64D4D;
+      transform: translateX(-50%);
+    }
     .heat-axis {
       display: flex;
       justify-content: space-between;
-      gap: 5px;
-      margin-top: 5px;
+      gap: 6px;
+      margin-top: 6px;
       font-size: 10px;
       color: var(--ink-3);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-variant-numeric: tabular-nums;
     }
     .heat-axis span { flex: 1; text-align: center; }
     .heat-short {
       display: flex;
-      align-items: center;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: #FAF9F6;
-      border: 1px dashed #DFDBD2;
-      font-size: 12px;
+      padding: 4px 0 2px;
+    }
+    .heat-short-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11.5px;
       color: var(--ink-2);
     }
-    .heat-short b { color: var(--bad); font-weight: 600; }
-    .heat-hint { margin-left: auto; font-size: 11px; color: var(--ink-3); }
+    .heat-short-range {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: var(--ink-3);
+      letter-spacing: 0.02em;
+    }
+    .heat-short-track {
+      height: 4px;
+      border-radius: 99px;
+      background: #ECE9E2;
+      overflow: hidden;
+    }
+    .heat-short-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #98A5C4, #B64D4D);
+      transition: width 0.35s ease;
+    }
+    .heat-short-note {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
     .tabs-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-bottom: 1px solid var(--line);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .tabs {
       display: flex;
-      gap: 14px;
+      gap: 16px;
     }
     .filter-pill {
       display: inline-flex;
@@ -294,55 +335,76 @@
     .tab {
       background: none;
       border: none;
-      padding: 4px 0 7px;
+      padding: 4px 0 8px;
       font-size: 12.5px;
       font-weight: 600;
       color: var(--ink-3);
       cursor: pointer;
       border-bottom: 2px solid transparent;
       font-family: var(--font-sans);
+      transition: color 0.15s ease;
     }
-    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
     .quote {
-      padding: 7.5px 10px;
-      border-left: 3px solid var(--line);
-      background: #FAF9F6;
-      border-radius: 0 8px 8px 0;
-      margin-bottom: 6px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      letter-spacing: 0.1px;
+      padding: 10px 12px;
+      border: 1px solid #EAE6DE;
+      background: #FCFBF8;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      line-height: 1.62;
+      color: #242320;
+      letter-spacing: 0.01em;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
-    .quote.neg { border-left-color: var(--bad); }
-    .quote.pos { border-left-color: var(--good); }
+    .quote:hover {
+      transform: translateY(-1px);
+      border-color: #DCD6CA;
+      box-shadow: 0 6px 18px rgba(28, 27, 24, 0.055);
+    }
     .q-meta {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 3px;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
       font-size: 11px;
       font-family: var(--font-sans);
-      color: var(--ink-2);
+      color: var(--ink-3);
     }
-    .q-tag {
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-weight: 600;
+    .q-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.04em;
     }
-    .q-tag.neg { background: #FBEAEA; color: var(--bad); }
-    .q-tag.pos { background: #E6F2F0; color: var(--good); }
+    .q-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #A39E93;
+    }
+    .q-dot.neg { background: var(--bad); }
+    .q-dot.pos { background: var(--good); }
     .seek-btn {
-      background: none;
-      border: none;
-      padding: 0;
-      color: var(--accent);
+      background: #F3F1EC;
+      border: 1px solid #E5E0D6;
+      border-radius: 6px;
+      padding: 1.5px 6px;
+      color: var(--ink-2);
       cursor: pointer;
-      font-size: 11px;
-      font-weight: 600;
-      text-decoration: underline dashed;
-      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      text-decoration: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
-    .seek-btn:hover { color: #312E81; }
+    .seek-btn:hover {
+      background: var(--accent-soft);
+      border-color: #C7D2FE;
+      color: var(--accent);
+    }
     .empty {
       text-align: center;
       color: var(--ink-3);
@@ -481,12 +543,28 @@
       justify-content: center;
       padding: 4px 0 6px;
     }
-    .orbit-cw { transform-origin: 118px 109px; animation: slOrbitCW 7.5s linear infinite; }
-    .orbit-ccw { transform-origin: 118px 109px; animation: slOrbitCCW 10.5s linear infinite; }
-    .orbit-slow { transform-origin: 118px 109px; animation: slOrbitCW 14s linear infinite; }
-    .prism-core { transform-origin: 118px 109px; animation: slPrismBreath 2.6s ease-in-out infinite; }
-    .prism-ray { stroke-dasharray: 4 4; animation: slRayFlow 1.2s linear infinite; }
-    .prism-node { animation: slNodePulse 2.4s ease-in-out infinite; }
+    @keyframes slGlassSheen {
+      0% { transform: translateX(-110px) rotate(22deg); opacity: 0; }
+      20% { opacity: 0.65; }
+      55% { opacity: 0.25; }
+      80% { opacity: 0; }
+      100% { transform: translateX(120px) rotate(22deg); opacity: 0; }
+    }
+    @keyframes slSingleOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .prism-sheen {
+      animation: slGlassSheen 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+    }
+    .prism-orbit {
+      transform-origin: 118px 104px;
+      animation: slSingleOrbit 9.5s linear infinite;
+    }
+    .prism-core {
+      transform-origin: 118px 102px;
+      animation: slPrismBreath 3.2s ease-in-out infinite;
+    }
     .load-status {
       text-align: center;
       font-size: 12px;
@@ -723,88 +801,114 @@
   }
 
   function buildPrismOrbitSVG() {
-    const cx = 118, cy = 109, R = 75;
+    const cx = 118, cy = 104, R = 76;
     const angles = DIMS.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
     const pt = (r, i) => [cx + r * Math.cos(angles[i]), cy + r * Math.sin(angles[i])];
-    const polyStr = (r) => angles.map((_, i) => pt(r, i).join(",")).join(" ");
 
-    const rings = [0.34, 0.67, 1].map((f) =>
-      `<polygon points="${polyStr(R * f)}" fill="none" stroke="#E5E1D8" stroke-width="1"/>`
-    ).join("");
-
-    const raysAndNodes = DIMS.map((d, i) => {
-      const [vx, vy] = pt(R * 0.86, i);
-      const [lx, ly] = pt(R + 19, i);
-      const colors = ["#4F46E5", "#2E6F68", "#AE7C4F", "#4F46E5", "#B64D4D"];
+    // Minimal architectural drafting ticks & quiet dimension labels
+    const ticksAndLabels = DIMS.map((d, i) => {
+      const [t1x, t1y] = pt(R - 4, i);
+      const [t2x, t2y] = pt(R + 4, i);
+      const [lx, ly] = pt(R + 18, i);
       return `
-        <line class="prism-ray" x1="${vx.toFixed(1)}" y1="${vy.toFixed(1)}" x2="${cx}" y2="${cy}"
-          stroke="${colors[i]}" stroke-width="1.2" opacity="0.55" style="animation-delay:${(-i * 0.24).toFixed(2)}s"/>
-        <circle class="prism-node" cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="4"
-          fill="${colors[i]}" stroke="#FFFFFF" stroke-width="1.2" style="animation-delay:${(-i * 0.45).toFixed(2)}s"/>
+        <line x1="${t1x.toFixed(1)}" y1="${t1y.toFixed(1)}" x2="${t2x.toFixed(1)}" y2="${t2y.toFixed(1)}" stroke="#CBC5B8" stroke-width="1"/>
         <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle"
-          font-size="11.5" font-weight="600" fill="#524F48">${d}</text>`;
+          font-size="11" font-weight="500" fill="#8D8980" letter-spacing="0.06em">${d}</text>`;
     }).join("");
 
-    // Central multifaceted translucent optical prism (hexagonal diamond)
-    const pTop = `${cx},${cy - 22}`;
-    const pLeft = `${cx - 20},${cy + 4}`;
-    const pRight = `${cx + 20},${cy + 4}`;
-    const pBot = `${cx},${cy + 20}`;
+    // Enlarged luxury optical glass prism (centered, balanced proportions)
+    const pTop = `${cx},54`;
+    const pLeft = `${cx - 42},116`;
+    const pRight = `${cx + 42},116`;
+    const pMid = `${cx},104`;
+    const pBot = `${cx},132`;
 
-    return `<svg viewBox="0 0 236 218" width="222" height="206">
+    return `<svg viewBox="0 0 236 210" width="232" height="206">
       <defs>
-        <linearGradient id="slPrismA" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.78"/>
-          <stop offset="100%" stop-color="#2E6F68" stop-opacity="0.45"/>
+        <filter id="slGlassShadow" x="-30%" y="-20%" width="160%" height="180%">
+          <feDropShadow dx="0" dy="14" stdDeviation="11" flood-color="#1C1B18" flood-opacity="0.11"/>
+        </filter>
+        <linearGradient id="slDispersion" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#2E6F68" stop-opacity="0.18"/>
+          <stop offset="50%" stop-color="#4F46E5" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#AE7C4F" stop-opacity="0.16"/>
         </linearGradient>
-        <linearGradient id="slPrismB" x1="100%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#818CF8" stop-opacity="0.65"/>
-          <stop offset="100%" stop-color="#AE7C4F" stop-opacity="0.32"/>
+        <linearGradient id="slFacetL" x1="15%" y1="0%" x2="85%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+          <stop offset="55%" stop-color="#EEF2FF" stop-opacity="0.72"/>
+          <stop offset="100%" stop-color="#C7D2FE" stop-opacity="0.52"/>
         </linearGradient>
-        <radialGradient id="slPrismHalo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
-        </radialGradient>
+        <linearGradient id="slFacetR" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#E0E7FF" stop-opacity="0.78"/>
+          <stop offset="60%" stop-color="#DDECE9" stop-opacity="0.62"/>
+          <stop offset="100%" stop-color="#B8D4CE" stop-opacity="0.48"/>
+        </linearGradient>
+        <linearGradient id="slFacetBL" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#C7D2FE" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#E5E1D8" stop-opacity="0.68"/>
+        </linearGradient>
+        <linearGradient id="slFacetBR" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#BFDCD7" stop-opacity="0.42"/>
+          <stop offset="100%" stop-color="#DFD7C8" stop-opacity="0.64"/>
+        </linearGradient>
+        <linearGradient id="slSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+          <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="slPrismClip">
+          <polygon points="${pTop} ${pRight} ${pBot} ${pLeft}"/>
+        </clipPath>
       </defs>
-      ${rings}
-      <circle cx="${cx}" cy="${cy}" r="54" fill="url(#slPrismHalo)"/>
 
-      <!-- 3 counter-rotating tilted star orbits -->
-      <g class="orbit-cw">
-        <ellipse cx="${cx}" cy="${cy}" rx="68" ry="26" fill="none" stroke="#4F46E5" stroke-width="1.2" opacity="0.38" transform="rotate(-24 ${cx} ${cy})"/>
-        <circle cx="${cx + 62}" cy="${cy - 27}" r="3.4" fill="#4F46E5"/>
-      </g>
-      <g class="orbit-ccw">
-        <ellipse cx="${cx}" cy="${cy}" rx="62" ry="22" fill="none" stroke="#2E6F68" stroke-width="1.15" opacity="0.36" transform="rotate(34 ${cx} ${cy})"/>
-        <circle cx="${cx - 51}" cy="${cy - 34}" r="3.0" fill="#2E6F68"/>
-      </g>
-      <g class="orbit-slow">
-        <ellipse cx="${cx}" cy="${cy}" rx="74" ry="18" fill="none" stroke="#AE7C4F" stroke-width="1.0" opacity="0.28" transform="rotate(82 ${cx} ${cy})"/>
-        <circle cx="${cx + 10}" cy="${cy + 73}" r="2.6" fill="#AE7C4F"/>
+      <!-- Single architectural drafting circle -->
+      <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#E2DED5" stroke-width="1"/>
+      ${ticksAndLabels}
+
+      <!-- Single luminous orb gliding cleanly along the drafting ring -->
+      <g class="prism-orbit">
+        <circle cx="${cx}" cy="${cy - R}" r="3.2" fill="#4F46E5"/>
+        <circle cx="${cx}" cy="${cy - R}" r="7.5" fill="#4F46E5" opacity="0.14"/>
       </g>
 
-      ${raysAndNodes}
+      <!-- Subtle dispersion light pool on paper -->
+      <ellipse cx="${cx}" cy="148" rx="44" ry="8" fill="url(#slDispersion)"/>
 
-      <!-- Central optical prism -->
-      <g class="prism-core">
-        <polygon points="${pTop} ${pLeft} ${cx},${cy + 2}" fill="url(#slPrismA)"/>
-        <polygon points="${pTop} ${pRight} ${cx},${cy + 2}" fill="url(#slPrismB)"/>
-        <polygon points="${pLeft} ${pBot} ${cx},${cy + 2}" fill="#4F46E5" opacity="0.35"/>
-        <polygon points="${pRight} ${pBot} ${cx},${cy + 2}" fill="#2E6F68" opacity="0.42"/>
-        <polygon points="${pTop} ${pRight} ${pBot} ${pLeft}" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.9"/>
-        <circle cx="${cx}" cy="${cy + 2}" r="3" fill="#FFFFFF" opacity="0.95"/>
+      <!-- Floating luxury glass prism -->
+      <g class="prism-core" filter="url(#slGlassShadow)">
+        <polygon points="${pTop} ${pLeft} ${pMid}" fill="url(#slFacetL)"/>
+        <polygon points="${pTop} ${pRight} ${pMid}" fill="url(#slFacetR)"/>
+        <polygon points="${pLeft} ${pBot} ${pMid}" fill="url(#slFacetBL)"/>
+        <polygon points="${pRight} ${pBot} ${pMid}" fill="url(#slFacetBR)"/>
+
+        <!-- Sweeping diagonal glass sheen -->
+        <g clip-path="url(#slPrismClip)">
+          <rect class="prism-sheen" x="${cx - 18}" y="30" width="26" height="128" fill="url(#slSheenGrad)"/>
+        </g>
+
+        <!-- Crisp bevel highlights -->
+        <polygon points="${pTop} ${pRight} ${pBot} ${pLeft}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.15"/>
+        <line x1="${cx}" y1="54" x2="${cx}" y2="104" stroke="rgba(255,255,255,0.95)" stroke-width="1"/>
+        <line x1="${cx - 42}" y1="116" x2="${cx}" y2="104" stroke="rgba(255,255,255,0.8)" stroke-width="0.9"/>
+        <line x1="${cx + 42}" y1="116" x2="${cx}" y2="104" stroke="rgba(255,255,255,0.7)" stroke-width="0.9"/>
+        <line x1="${cx}" y1="104" x2="${cx}" y2="132" stroke="rgba(79,70,229,0.22)" stroke-width="0.9"/>
+        <circle cx="${cx}" cy="104" r="1.8" fill="#FFFFFF"/>
       </g>
     </svg>`;
   }
 
-  async function injectLiveScanSamples(bv) {
-    const resp = await sendMsg({ type: "BILI_FETCH_DM_FAST", bv });
-    if (!resp || !resp.ok || !resp.xmlText) return;
+  async function injectLiveScanSamples(bv, prefetchedXml) {
+    let xmlText = prefetchedXml;
+    if (!xmlText) {
+      const resp = await sendMsg({ type: "BILI_FETCH_DM_FAST", bv });
+      if (!resp || !resp.ok || !resp.xmlText) return;
+      xmlText = resp.xmlText;
+    }
     if (getBV() !== bv) return;
     const track = bodyEl.querySelector("#slScanTrack");
     const tag = bodyEl.querySelector("#slScanTag");
     if (!track || !self.SentilensLexicon || !self.SentilensLexicon.pickScanSamples) return;
-    const picked = self.SentilensLexicon.pickScanSamples(resp.xmlText, 9);
+    const picked = self.SentilensLexicon.pickScanSamples(xmlText, 9);
     if (!picked.length) return;
     track.innerHTML = `<div class="scan-beam"></div>${renderScanPills(picked)}`;
     if (tag) tag.textContent = `实时弹幕 · ${picked.length}条`;
@@ -828,16 +932,12 @@
           <span><i style="background:#A39E93"></i>中性</span>
         </div>
       </div>
-      <div class="card sl-card-in">
-        <div class="sec-head"><span>Sentilens 棱镜星轨</span><span style="font-weight:400;color:var(--accent)">LIVE</span></div>
+      <div class="card sl-card-in" style="padding:18px 14px 20px">
+        <div class="sec-head"><span>Sentilens 光学棱镜</span><span style="font-weight:400;color:var(--ink-3)">解析中</span></div>
         <div class="prism-wrap">${buildPrismOrbitSVG()}</div>
         <div class="load-status" id="slLoadMsg">${esc(statusText || "正在准备分析…")}</div>
-        <div style="margin-top:10px">
-          ${DIMS.map(() => `<div class="skel-row"><div class="skel-line"></div><div class="skel-line"></div><div class="skel-line"></div></div>`).join("")}
-        </div>
       </div>
     `;
-    injectLiveScanSamples(bv);
   }
 
   function updateLoadingMsg(msg) {
@@ -907,18 +1007,21 @@
 
     const counts = (res.heatmap && res.heatmap.counts) || [];
     const mx = Math.max(1, ...counts);
+    const totalNeg = counts.reduce((a, b) => a + b, 0);
+    const ratePct = Math.min(100, Math.max(4, Math.round((res.complaint_rate || 0) * 800)));
     const heatHtml = counts.length <= 1
       ? `<div class="heat-short">
-          <span>00:00 – 05:00</span>
-          <b>共 ${counts[0] || 0} 条负面信号</b>
-          <span class="heat-hint">点击下方时间戳精确定位</span>
+          <div class="heat-short-top">
+            <span class="heat-short-range">00:00 — 05:00</span>
+            <span>共 <b style="color:var(--bad);font-weight:600">${totalNeg}</b> 条负面信号</span>
+          </div>
+          <div class="heat-short-track"><div class="heat-short-fill" style="width:${ratePct}%"></div></div>
+          <div class="heat-short-note">短视频单段汇总 · 点击下方例句时间戳精确定位</div>
         </div>`
       : `<div class="heat">${counts.map((c, i) => `
-          <div class="heat-col">
+          <div class="heat-col" data-seek="${i * 300}" data-range="${String(i * 5).padStart(2, "0")}:00–${String((i + 1) * 5).padStart(2, "0")}:00" data-cnt="${c}">
             <div class="heat-bar${c === mx && c > 0 ? " peak" : ""}"
-              style="height:${Math.max(10, Math.round((c / mx) * 100))}%"
-              data-seek="${i * 300}"
-              title="${i * 5}-${(i + 1) * 5} 分钟：${c} 条负面信号（点击跳转）"></div>
+              style="height:${Math.max(12, Math.round((c / mx) * 100))}%"></div>
           </div>`).join("")}</div>
         <div class="heat-axis">${counts.map((_, i) => `<span>${i * 5}m</span>`).join("")}</div>`;
 
@@ -938,10 +1041,9 @@
     const evHtml = activeTab === "quotes"
       ? (allQuotes.length
         ? allQuotes.slice(0, 15).map((q) => `
-            <div class="quote ${q.pol}">
+            <div class="quote">
               <div class="q-meta">
-                <span class="q-tag ${q.pol}">${q.pol === "neg" ? "负" : "正"}</span>
-                <span>${esc(q.dim)}</span>
+                <span class="q-left"><i class="q-dot ${q.pol}"></i>${esc(q.dim)} · ${q.pol === "neg" ? "批评" : "正向"}</span>
                 <button class="seek-btn" data-seek="${parseSec(q)}">${esc(q.t || "00:00")} ↗</button>
               </div>
               <div>${esc(q.text)}</div>
@@ -949,10 +1051,10 @@
         : `<div class="empty">${filterDim ? `「${esc(filterDim)}」暂无高置信度例句` : "暂无高置信度弹幕例句"}</div>`)
       : (comments.length
         ? comments.slice(0, 20).map((c) => `
-            <div class="quote ${c.pol === "neg" ? "neg" : (c.pol === "pos" ? "pos" : "")}">
+            <div class="quote">
               <div class="q-meta">
+                <span class="q-left"><i class="q-dot ${c.pol === "neg" ? "neg" : (c.pol === "pos" ? "pos" : "")}"></i>${(c.dims || []).length ? esc(c.dims.join(" / ")) : "热评"}</span>
                 <span>👍 ${fmtNum(c.like)}</span>
-                ${(c.dims || []).length ? `<span>${esc(c.dims.join(" / "))}</span>` : ""}
               </div>
               <div>${esc(c.text)}</div>
             </div>`).join("")
@@ -974,7 +1076,7 @@
       </div>
       ${counts.length ? `
       <div class="card sl-card-in">
-        <div class="sec-head"><span>5 分钟负面时间轴</span><span style="font-weight:400;color:var(--ink-3)">${counts.length <= 1 ? "短视频总览" : "点击柱子秒跳"}</span></div>
+        <div class="sec-head"><span>5 分钟负面时间轴</span><span id="slHeatInfo" style="font-weight:400;color:var(--ink-3)">${counts.length <= 1 ? "短视频总览" : "悬停查看 · 点击秒跳"}</span></div>
         ${heatHtml}
       </div>` : ""}
       <div class="card sl-card-in">
@@ -992,6 +1094,18 @@
     bodyEl.querySelectorAll("[data-seek]").forEach((el) => {
       el.addEventListener("click", () => seekVideo(Number(el.getAttribute("data-seek"))));
     });
+    const heatInfo = bodyEl.querySelector("#slHeatInfo");
+    if (heatInfo) {
+      const defText = heatInfo.textContent;
+      bodyEl.querySelectorAll(".heat-col[data-range]").forEach((col) => {
+        col.addEventListener("mouseenter", () => {
+          heatInfo.textContent = `${col.getAttribute("data-range")} · ${col.getAttribute("data-cnt")} 条负面 · 点击秒跳`;
+        });
+        col.addEventListener("mouseleave", () => {
+          heatInfo.textContent = defText;
+        });
+      });
+    }
     bodyEl.querySelectorAll("[data-tab]").forEach((el) => {
       el.addEventListener("click", () => {
         activeTab = el.getAttribute("data-tab");
@@ -1038,7 +1152,15 @@
       renderLoadingStage(bv, "正在探测本地 BERT v3 引擎…");
     }
 
-    const local = await sendMsg({ type: "LOCAL_ANALYZE", bv, pages: 1 });
+    // Start fast danmaku fetch in parallel with local probe (deduplicated in background.js)
+    const dmPromise = sendMsg({ type: "BILI_FETCH_DM_FAST", bv });
+    if (!silent) {
+      dmPromise.then((resp) => {
+        if (resp && resp.ok && resp.xmlText) injectLiveScanSamples(bv, resp.xmlText);
+      });
+    }
+
+    const local = await sendMsg({ type: "LOCAL_ANALYZE", bv, pages: 1, forceProbe: Boolean(silent) });
     if (local.ok && local.data && !local.data.error) {
       if (local.data.cached && local.data.result) {
         stopHotUpgrade();
@@ -1082,18 +1204,28 @@
       return;
     }
 
-    // Seamless fallback: zero-backend browser lexicon engine + background hot-upgrade watcher
+    // Ultra-fast non-blocking zero-backend render: reuse dmPromise, load replies in background!
     modeEl.textContent = "扫描中";
-    updateLoadingMsg("本地 BERT v3 未启动 · 自动切换浏览器免后端引擎抓取弹幕…");
-    const fb = await sendMsg({ type: "BILI_FETCH_BROWSER", bv });
-    if (!fb.ok) {
+    updateLoadingMsg("本地 BERT v3 未启动 · 浏览器极速解析弹幕中…");
+    const dm = await dmPromise;
+    if (!dm || !dm.ok) {
       modeEl.textContent = "失败";
-      bodyEl.innerHTML = `<div class="empty">${esc(fb.error || "抓取失败，请稍后重试")}</div>`;
+      bodyEl.innerHTML = `<div class="empty">${esc((dm && dm.error) || "抓取失败，请稍后重试")}</div>`;
       return;
     }
-    const result = self.SentilensLexicon.analyze(fb.view, fb.xmlText, fb.replies || []);
-    renderData(result);
+    const fastRes = self.SentilensLexicon.analyze(dm.view, dm.xmlText, []);
+    renderData(fastRes);
     startHotUpgradeWatcher(bv);
+
+    // Fetch hot comments asynchronously without blocking the radar render
+    if (dm.view && dm.view.aid) {
+      sendMsg({ type: "BILI_FETCH_REPLIES", aid: dm.view.aid }).then((rep) => {
+        if (!rep || !rep.ok || !rep.replies || !rep.replies.length) return;
+        if (getBV() !== bv || !lastData || lastData.model_backend !== "browser-lexicon") return;
+        const merged = self.SentilensLexicon.analyze(dm.view, dm.xmlText, rep.replies);
+        renderData(merged);
+      });
+    }
   }
 
   function openDrawer() {
