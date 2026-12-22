@@ -262,10 +262,70 @@
     };
   }
 
+  function classifyForScan(text) {
+    const t = (text || "").trim();
+    if (!t) return "neu";
+    if (isSelfBlame(t)) return "self";
+    const pol = polarity(t);
+    if (pol === "pos") return "pos";
+    if (pol === "neg") return "neg";
+    return "neu";
+  }
+
+  function truncateSnippet(text, maxLen = 15) {
+    const s = (text || "").replace(/\s+/g, " ").trim();
+    if (s.length <= maxLen) return s;
+    return s.slice(0, maxLen) + "…";
+  }
+
+  function pickScanSamples(xmlText, limit = 12) {
+    const dms = parseDanmakuXml(xmlText);
+    const seen = new Set();
+    const buckets = { pos: [], neg: [], self: [], neu: [] };
+    const caps = { pos: 4, neg: 4, self: 4, neu: 6 };
+
+    for (const dm of dms) {
+      const raw = (dm.text || "").trim();
+      if (raw.length < 2) continue;
+      const snip = truncateSnippet(raw, 15);
+      if (seen.has(snip)) continue;
+      const kind = classifyForScan(raw);
+      if (buckets[kind].length >= caps[kind]) continue;
+      seen.add(snip);
+      buckets[kind].push({ text: snip, kind });
+      if (
+        buckets.pos.length >= caps.pos &&
+        buckets.neg.length >= caps.neg &&
+        buckets.self.length >= caps.self &&
+        buckets.neu.length >= caps.neu
+      ) {
+        break;
+      }
+    }
+
+    const out = [];
+    const order = ["pos", "self", "neg", "neu"];
+    let idx = 0;
+    while (out.length < limit && idx < 6) {
+      let added = false;
+      for (const k of order) {
+        if (buckets[k][idx] && out.length < limit) {
+          out.push(buckets[k][idx]);
+          added = true;
+        }
+      }
+      if (!added) break;
+      idx += 1;
+    }
+    return out;
+  }
+
   return {
     DIMS,
     GATE_MIN,
     classifyText,
+    classifyForScan,
+    pickScanSamples,
     scoreDim,
     wilsonCI,
     parseDanmakuXml,

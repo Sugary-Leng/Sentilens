@@ -116,6 +116,27 @@ async function handleBiliFetchBrowser(bv) {
   }
 }
 
+async function handleBiliFetchDmFast(bv) {
+  try {
+    const viewRes = await fetchWithTimeout(
+      `https://api.bilibili.com/x/web-interface/view?bvid=${encodeURIComponent(bv)}`,
+      { credentials: "include" },
+      4000
+    );
+    const viewJson = await viewRes.json();
+    const cid = viewJson && viewJson.data && viewJson.data.pages && viewJson.data.pages[0] && viewJson.data.pages[0].cid;
+    if (!cid) return { ok: false };
+    const xmlText = await fetchWithTimeout(
+      `https://comment.bilibili.com/${cid}.xml`,
+      {},
+      5000
+    ).then((r) => r.text());
+    return { ok: true, xmlText };
+  } catch (_err) {
+    return { ok: false };
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || !msg.type) return false;
   if (msg.type === "LOCAL_ANALYZE") {
@@ -132,6 +153,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   }
   if (msg.type === "BILI_FETCH_BROWSER") {
     handleBiliFetchBrowser(msg.bv).then(sendResponse);
+    return true;
+  }
+  if (msg.type === "BILI_FETCH_DM_FAST") {
+    handleBiliFetchDmFast(msg.bv).then(sendResponse);
     return true;
   }
   return false;

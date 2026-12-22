@@ -403,6 +403,33 @@
       90% { opacity: 0.38; }
       100% { transform: translateX(-220px); color: #9CA3AF; background: #F3F2EF; border-color: #E5E1D8; text-decoration: line-through; opacity: 0; }
     }
+    @keyframes slDriftNeu {
+      0% { transform: translateX(360px); color: #524F48; background: #EFECE6; border-color: #DFDBD2; opacity: 0; }
+      10% { opacity: 0.92; }
+      52% { color: #6B675E; background: #F4F2ED; border-color: #E4E0D7; }
+      90% { opacity: 0.78; }
+      100% { transform: translateX(-220px); color: #6B675E; background: #F4F2ED; border-color: #E4E0D7; opacity: 0; }
+    }
+    @keyframes slOrbitCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes slOrbitCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes slPrismBreath {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+    @keyframes slRayFlow {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes slNodePulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
     @keyframes slShimmer {
       0% { background-position: -220px 0; }
       100% { background-position: 220px 0; }
@@ -445,22 +472,21 @@
       font-family: var(--font-sans);
       z-index: 2;
     }
-    .scan-pill.pos { animation: slDriftPos 4.2s linear infinite; }
-    .scan-pill.neg { animation: slDriftNeg 4.6s linear infinite; }
-    .scan-pill.self { animation: slDriftSelf 4.4s linear infinite; }
-    .sonar-wrap {
+    .scan-pill.pos { animation: slDriftPos 4.6s linear infinite; }
+    .scan-pill.neg { animation: slDriftNeg 4.9s linear infinite; }
+    .scan-pill.self { animation: slDriftSelf 4.7s linear infinite; }
+    .scan-pill.neu { animation: slDriftNeu 5.0s linear infinite; }
+    .prism-wrap {
       display: flex;
       justify-content: center;
       padding: 4px 0 6px;
     }
-    .sonar-sweep {
-      transform-origin: 118px 109px;
-      animation: slSpin 2.4s linear infinite;
-    }
-    .sonar-ring {
-      transform-origin: 118px 109px;
-      animation: slSonarPulse 2.2s ease-out infinite;
-    }
+    .orbit-cw { transform-origin: 118px 109px; animation: slOrbitCW 7.5s linear infinite; }
+    .orbit-ccw { transform-origin: 118px 109px; animation: slOrbitCCW 10.5s linear infinite; }
+    .orbit-slow { transform-origin: 118px 109px; animation: slOrbitCW 14s linear infinite; }
+    .prism-core { transform-origin: 118px 109px; animation: slPrismBreath 2.6s ease-in-out infinite; }
+    .prism-ray { stroke-dasharray: 4 4; animation: slRayFlow 1.2s linear infinite; }
+    .prism-node { animation: slNodePulse 2.4s ease-in-out infinite; }
     .load-status {
       text-align: center;
       font-size: 12px;
@@ -661,80 +687,157 @@
     return `<svg viewBox="0 0 236 218">${defs}${rings}${axes}${area}${nodes}</svg>`;
   }
 
-  function buildSonarSVG() {
+  function grabLiveDomDanmaku() {
+    const out = [];
+    const seen = new Set();
+    const nodes = document.querySelectorAll(".bili-danmaku-x-dm, .b-danmaku, .bpx-player-dm-item");
+    for (const el of nodes) {
+      const raw = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (raw.length < 2) continue;
+      const snip = raw.length <= 15 ? raw : raw.slice(0, 15) + "…";
+      if (seen.has(snip)) continue;
+      seen.add(snip);
+      const kind = (self.SentilensLexicon && self.SentilensLexicon.classifyForScan)
+        ? self.SentilensLexicon.classifyForScan(raw)
+        : "neu";
+      out.push({ text: snip, kind });
+      if (out.length >= 9) break;
+    }
+    return out;
+  }
+
+  function renderScanPills(samples) {
+    const list = (samples && samples.length) ? samples : [
+      { text: "正在捕获当前视频弹幕…", kind: "neu" },
+      { text: "等待激光线实时染色…", kind: "neu" },
+      { text: "自嘲语义自动过滤中…", kind: "self" }
+    ];
+    const lanes = [10, 35, 60];
+    return list.slice(0, 9).map((item, i) => {
+      const top = lanes[i % 3];
+      const slot = Math.floor(i / 3);
+      const delay = -(0.5 + slot * 1.65 + (i % 3) * 0.52);
+      const cls = ["pos", "neg", "self", "neu"].includes(item.kind) ? item.kind : "neu";
+      return `<span class="scan-pill ${cls}" style="top:${top}px;animation-delay:${delay.toFixed(2)}s">${esc(item.text)}</span>`;
+    }).join("");
+  }
+
+  function buildPrismOrbitSVG() {
     const cx = 118, cy = 109, R = 75;
     const angles = DIMS.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
     const pt = (r, i) => [cx + r * Math.cos(angles[i]), cy + r * Math.sin(angles[i])];
     const polyStr = (r) => angles.map((_, i) => pt(r, i).join(",")).join(" ");
 
-    let rings = [0.25, 0.5, 0.75, 1].map((f) =>
+    const rings = [0.34, 0.67, 1].map((f) =>
       `<polygon points="${polyStr(R * f)}" fill="none" stroke="#E5E1D8" stroke-width="1"/>`
     ).join("");
-    const axes = angles.map((_, i) => {
-      const [x, y] = pt(R, i);
-      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E5E1D8" stroke-width="1"/>`;
-    }).join("");
-    const labels = DIMS.map((d, i) => {
+
+    const raysAndNodes = DIMS.map((d, i) => {
+      const [vx, vy] = pt(R * 0.86, i);
       const [lx, ly] = pt(R + 19, i);
-      const [dx, dy] = pt(R * 0.78, i);
+      const colors = ["#4F46E5", "#2E6F68", "#AE7C4F", "#4F46E5", "#B64D4D"];
       return `
-        <circle cx="${dx}" cy="${dy}" r="3.2" fill="#4F46E5" opacity="0.45"/>
-        <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#8D8980">${d}</text>`;
+        <line class="prism-ray" x1="${vx.toFixed(1)}" y1="${vy.toFixed(1)}" x2="${cx}" y2="${cy}"
+          stroke="${colors[i]}" stroke-width="1.2" opacity="0.55" style="animation-delay:${(-i * 0.24).toFixed(2)}s"/>
+        <circle class="prism-node" cx="${vx.toFixed(1)}" cy="${vy.toFixed(1)}" r="4"
+          fill="${colors[i]}" stroke="#FFFFFF" stroke-width="1.2" style="animation-delay:${(-i * 0.45).toFixed(2)}s"/>
+        <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle"
+          font-size="11.5" font-weight="600" fill="#524F48">${d}</text>`;
     }).join("");
 
-    // Sweep wedge (60 deg arc)
-    const sx = cx + R * Math.cos(-Math.PI / 2);
-    const sy = cy + R * Math.sin(-Math.PI / 2);
-    const ex = cx + R * Math.cos(-Math.PI / 2 + Math.PI / 3);
-    const ey = cy + R * Math.sin(-Math.PI / 2 + Math.PI / 3);
+    // Central multifaceted translucent optical prism (hexagonal diamond)
+    const pTop = `${cx},${cy - 22}`;
+    const pLeft = `${cx - 20},${cy + 4}`;
+    const pRight = `${cx + 20},${cy + 4}`;
+    const pBot = `${cx},${cy + 20}`;
 
-    return `<svg viewBox="0 0 236 218" width="218" height="202">
+    return `<svg viewBox="0 0 236 218" width="222" height="206">
       <defs>
-        <radialGradient id="slSonarGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.06"/>
-          <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.28"/>
+        <linearGradient id="slPrismA" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.78"/>
+          <stop offset="100%" stop-color="#2E6F68" stop-opacity="0.45"/>
+        </linearGradient>
+        <linearGradient id="slPrismB" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#818CF8" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#AE7C4F" stop-opacity="0.32"/>
+        </linearGradient>
+        <radialGradient id="slPrismHalo" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
         </radialGradient>
       </defs>
-      ${rings}${axes}
-      <circle class="sonar-ring" cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#4F46E5" stroke-width="1.6"/>
-      <g class="sonar-sweep">
-        <path d="M ${cx} ${cy} L ${sx} ${sy} A ${R} ${R} 0 0 1 ${ex} ${ey} Z" fill="url(#slSonarGrad)"/>
-        <line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#4F46E5" stroke-width="1.6" stroke-linecap="round"/>
+      ${rings}
+      <circle cx="${cx}" cy="${cy}" r="54" fill="url(#slPrismHalo)"/>
+
+      <!-- 3 counter-rotating tilted star orbits -->
+      <g class="orbit-cw">
+        <ellipse cx="${cx}" cy="${cy}" rx="68" ry="26" fill="none" stroke="#4F46E5" stroke-width="1.2" opacity="0.38" transform="rotate(-24 ${cx} ${cy})"/>
+        <circle cx="${cx + 62}" cy="${cy - 27}" r="3.4" fill="#4F46E5"/>
       </g>
-      <circle cx="${cx}" cy="${cy}" r="3.5" fill="#4F46E5"/>
-      ${labels}
+      <g class="orbit-ccw">
+        <ellipse cx="${cx}" cy="${cy}" rx="62" ry="22" fill="none" stroke="#2E6F68" stroke-width="1.15" opacity="0.36" transform="rotate(34 ${cx} ${cy})"/>
+        <circle cx="${cx - 51}" cy="${cy - 34}" r="3.0" fill="#2E6F68"/>
+      </g>
+      <g class="orbit-slow">
+        <ellipse cx="${cx}" cy="${cy}" rx="74" ry="18" fill="none" stroke="#AE7C4F" stroke-width="1.0" opacity="0.28" transform="rotate(82 ${cx} ${cy})"/>
+        <circle cx="${cx + 10}" cy="${cy + 73}" r="2.6" fill="#AE7C4F"/>
+      </g>
+
+      ${raysAndNodes}
+
+      <!-- Central optical prism -->
+      <g class="prism-core">
+        <polygon points="${pTop} ${pLeft} ${cx},${cy + 2}" fill="url(#slPrismA)"/>
+        <polygon points="${pTop} ${pRight} ${cx},${cy + 2}" fill="url(#slPrismB)"/>
+        <polygon points="${pLeft} ${pBot} ${cx},${cy + 2}" fill="#4F46E5" opacity="0.35"/>
+        <polygon points="${pRight} ${pBot} ${cx},${cy + 2}" fill="#2E6F68" opacity="0.42"/>
+        <polygon points="${pTop} ${pRight} ${pBot} ${pLeft}" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.9"/>
+        <circle cx="${cx}" cy="${cy + 2}" r="3" fill="#FFFFFF" opacity="0.95"/>
+      </g>
     </svg>`;
+  }
+
+  async function injectLiveScanSamples(bv) {
+    const resp = await sendMsg({ type: "BILI_FETCH_DM_FAST", bv });
+    if (!resp || !resp.ok || !resp.xmlText) return;
+    if (getBV() !== bv) return;
+    const track = bodyEl.querySelector("#slScanTrack");
+    const tag = bodyEl.querySelector("#slScanTag");
+    if (!track || !self.SentilensLexicon || !self.SentilensLexicon.pickScanSamples) return;
+    const picked = self.SentilensLexicon.pickScanSamples(resp.xmlText, 9);
+    if (!picked.length) return;
+    track.innerHTML = `<div class="scan-beam"></div>${renderScanPills(picked)}`;
+    if (tag) tag.textContent = `实时弹幕 · ${picked.length}条`;
   }
 
   function renderLoadingStage(bv, statusText) {
     titleEl.textContent = `正在扫描 ${bv} …`;
+    const liveDom = grabLiveDomDanmaku();
+    const initLabel = liveDom.length >= 2 ? `当前画面 · ${liveDom.length}条` : "捕获实时弹幕中";
     bodyEl.innerHTML = `
       <div class="card sl-card-in">
-        <div class="sec-head"><span>弹幕光流 · 实时染色</span><span style="font-weight:400;color:var(--ink-3)">体验口径过滤</span></div>
-        <div class="scan-stage">
+        <div class="sec-head"><span>弹幕光流 · 实时染色</span><span id="slScanTag" style="font-weight:400;color:var(--accent)">${initLabel}</span></div>
+        <div class="scan-stage" id="slScanTrack">
           <div class="scan-beam"></div>
-          <span class="scan-pill pos" style="top:10px;animation-delay:-0.4s">画质超清像电影</span>
-          <span class="scan-pill pos" style="top:10px;animation-delay:-2.5s">讲得清楚秒懂</span>
-          <span class="scan-pill self" style="top:35px;animation-delay:-1.2s">文科生听不懂</span>
-          <span class="scan-pill self" style="top:35px;animation-delay:-3.4s">我脑子炸了</span>
-          <span class="scan-pill neg" style="top:60px;animation-delay:-0.9s">这里跳步讲错了</span>
-          <span class="scan-pill neg" style="top:60px;animation-delay:-3.1s">底噪有点刺耳</span>
+          ${renderScanPills(liveDom)}
         </div>
         <div class="load-legend">
           <span><i style="background:#2E6F68"></i>正向</span>
           <span><i style="background:#B64D4D"></i>真批评</span>
           <span><i style="background:#9CA3AF"></i>自嘲剔除</span>
+          <span><i style="background:#A39E93"></i>中性</span>
         </div>
       </div>
       <div class="card sl-card-in">
-        <div class="sec-head"><span>五维声呐扫描</span><span style="font-weight:400;color:var(--accent)">LIVE</span></div>
-        <div class="sonar-wrap">${buildSonarSVG()}</div>
+        <div class="sec-head"><span>Sentilens 棱镜星轨</span><span style="font-weight:400;color:var(--accent)">LIVE</span></div>
+        <div class="prism-wrap">${buildPrismOrbitSVG()}</div>
         <div class="load-status" id="slLoadMsg">${esc(statusText || "正在准备分析…")}</div>
         <div style="margin-top:10px">
           ${DIMS.map(() => `<div class="skel-row"><div class="skel-line"></div><div class="skel-line"></div><div class="skel-line"></div></div>`).join("")}
         </div>
       </div>
     `;
+    injectLiveScanSamples(bv);
   }
 
   function updateLoadingMsg(msg) {
