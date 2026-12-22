@@ -35,18 +35,21 @@ Sentilens turns raw Bilibili scrolling comments (`danmaku`) and high-like commen
 ### 1. Install dependencies
 
 ```bash
-git clone https://github.com/<your-username>/sentilens.git
-cd sentilens
+git clone https://github.com/Sugary-Leng/Sentilens.git
+cd Sentilens
 pip install -r requirements.txt
 ```
 
 ### 2. Download model weights (optional, recommended)
 
-Download `bert-aspect-5dim-v3` (see [docs/MODEL_CARD_v3.md](docs/MODEL_CARD_v3.md)) into:
+Download `bert-aspect-5dim-v3` from **ModelScope**: [S1rene/sentilens-bert-aspect-5dim-v3](https://modelscope.cn/models/S1rene/sentilens-bert-aspect-5dim-v3) (see [docs/MODEL_CARD_v3.md](docs/MODEL_CARD_v3.md)):
 
-```text
-models/bert-aspect-5dim-v3/
+```bash
+pip install modelscope
+modelscope download --model S1rene/sentilens-bert-aspect-5dim-v3 --local_dir models/bert-aspect-5dim-v3
 ```
+
+You can also download all files manually from the ModelScope **Files** tab into `models/bert-aspect-5dim-v3/`.
 
 *(If omitted, Sentilens still starts and automatically falls back to lightweight lexicon mode.)*
 
