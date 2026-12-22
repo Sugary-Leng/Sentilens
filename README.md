@@ -42,7 +42,7 @@ pip install -r requirements.txt
 
 ### 2. Download model weights (optional, recommended)
 
-Download `bert-aspect-5dim-v3` from **ModelScope**: [S1rene/sentilens-bert-aspect-5dim-v3](https://modelscope.cn/models/S1rene/sentilens-bert-aspect-5dim-v3) (see [docs/MODEL_CARD_v3.md](docs/MODEL_CARD_v3.md)):
+Download `bert-aspect-5dim-v3` from **ModelScope**: [S1rene/sentilens-bert-aspect-5dim-v3](https://modelscope.cn/models/S1rene/sentilens-bert-aspect-5dim-v3) (see [docs/README.md](docs/README.md)):
 
 ```bash
 pip install modelscope
@@ -100,7 +100,7 @@ sentilens/
 ├── templates/
 │   └── dashboard_v2.html     # Editorial single-file dashboard UI
 ├── docs/
-│   └── MODEL_CARD_v3.md      # Model card for Hugging Face / ModelScope
+│   └── README.md             # Model card for Hugging Face / ModelScope
 ├── data/bilibili/
 │   └── cookie.example.txt    # Template for optional SESSDATA cookie
 ├── requirements.txt

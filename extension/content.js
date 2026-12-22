@@ -16,15 +16,18 @@
       --paper: #F7F6F3;
       --card: #FFFFFF;
       --ink: #1C1B18;
-      --ink-2: #5E5B54;
-      --ink-3: #8F8B82;
+      --ink-2: #524F48;
+      --ink-3: #8D8980;
       --line: #E6E3DC;
       --accent: #4F46E5;
       --accent-soft: #EEF2FF;
       --good: #2E6F68;
       --warn: #AE7C4F;
       --bad: #B64D4D;
-      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+      --font-sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Georgia", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
     }
     * { box-sizing: border-box; }
     .pill {
@@ -87,27 +90,30 @@
       gap: 10px;
     }
     .brand {
-      font-size: 16px;
+      font-family: var(--font-serif);
+      font-size: 16.5px;
       font-weight: 700;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.2px;
       display: flex;
       align-items: center;
       gap: 7px;
     }
     .brand span {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--accent);
       background: var(--accent-soft);
       padding: 2px 7px;
       border-radius: 999px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--font-sans);
+      letter-spacing: 0.1px;
     }
     .sub-title {
       font-size: 12px;
       color: var(--ink-2);
       margin-top: 4px;
-      line-height: 1.4;
+      line-height: 1.35;
+      letter-spacing: 0.1px;
       display: -webkit-box;
       -webkit-line-clamp: 1;
       -webkit-box-orient: vertical;
@@ -161,37 +167,47 @@
       text-align: center;
     }
     .m-val {
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 700;
       color: var(--ink);
-      font-family: "Georgia", serif;
+      font-family: var(--font-serif);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.2px;
     }
     .m-lab {
       font-size: 11px;
       color: var(--ink-3);
       margin-top: 2px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--font-sans);
     }
     .radar-wrap { display: flex; justify-content: center; padding: 2px 0; }
-    .radar-wrap svg { width: 230px; height: 215px; overflow: visible; }
+    .radar-wrap svg { width: 236px; height: 218px; overflow: visible; }
+    .radar-node { cursor: pointer; transition: opacity 0.15s ease; }
     .dim-row {
       display: grid;
       grid-template-columns: 44px 1fr 48px 54px;
       align-items: center;
       gap: 8px;
-      padding: 5px 6px;
+      padding: 5.5px 7px;
       border-radius: 7px;
       font-size: 12.5px;
-      transition: background 0.15s ease;
+      cursor: pointer;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
     }
     .dim-row:hover, .dim-row.active { background: var(--accent-soft); }
+    .dim-row.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.35); }
     .bar-bg { height: 7px; border-radius: 99px; background: #ECE9E2; overflow: hidden; }
     .bar-fg { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-    .dim-score { text-align: right; font-weight: 700; font-family: Georgia, serif; }
-    .dim-vol { text-align: right; font-size: 11px; color: var(--ink-3); font-family: -apple-system, sans-serif; }
+    .dim-score {
+      text-align: right;
+      font-weight: 700;
+      font-family: var(--font-serif);
+      font-variant-numeric: tabular-nums;
+    }
+    .dim-vol { text-align: right; font-size: 11px; color: var(--ink-3); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
     .sec-head {
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--ink-2);
       margin-bottom: 8px;
       display: flex;
@@ -201,26 +217,80 @@
     .heat {
       display: flex;
       align-items: flex-end;
-      gap: 3px;
-      height: 44px;
-      padding-top: 4px;
+      justify-content: space-between;
+      gap: 5px;
+      height: 50px;
+      padding: 4px 2px 0;
+    }
+    .heat-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
     }
     .heat-bar {
-      flex: 1;
-      min-width: 6px;
-      background: #C7D2FE;
-      border-radius: 3px 3px 1px 1px;
+      width: 100%;
+      max-width: 44px;
+      min-width: 8px;
+      background: linear-gradient(180deg, #818CF8, #C7D2FE);
+      border-radius: 4px 4px 2px 2px;
       cursor: pointer;
-      transition: background 0.15s ease;
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
-    .heat-bar:hover { background: var(--accent); }
-    .heat-bar.peak { background: var(--bad); }
-    .tabs {
+    .heat-bar:hover { transform: translateY(-2px); filter: brightness(0.92); }
+    .heat-bar.peak { background: linear-gradient(180deg, #B64D4D, #DC9A9A); }
+    .heat-axis {
       display: flex;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 5px;
+      margin-top: 5px;
+      font-size: 10px;
+      color: var(--ink-3);
+      font-variant-numeric: tabular-nums;
+    }
+    .heat-axis span { flex: 1; text-align: center; }
+    .heat-short {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #FAF9F6;
+      border: 1px dashed #DFDBD2;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+    .heat-short b { color: var(--bad); font-weight: 600; }
+    .heat-hint { margin-left: auto; font-size: 11px; color: var(--ink-3); }
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       border-bottom: 1px solid var(--line);
       margin-bottom: 8px;
     }
+    .tabs {
+      display: flex;
+      gap: 14px;
+    }
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: none;
+      border-radius: 999px;
+      padding: 2px 8px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+    .filter-pill:hover { background: #E0E7FF; }
     .tab {
       background: none;
       border: none;
@@ -230,17 +300,18 @@
       color: var(--ink-3);
       cursor: pointer;
       border-bottom: 2px solid transparent;
-      font-family: inherit;
+      font-family: var(--font-sans);
     }
     .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
     .quote {
-      padding: 7px 9px;
+      padding: 7.5px 10px;
       border-left: 3px solid var(--line);
       background: #FAF9F6;
-      border-radius: 0 7px 7px 0;
+      border-radius: 0 8px 8px 0;
       margin-bottom: 6px;
-      font-size: 12px;
-      line-height: 1.45;
+      font-size: 12.5px;
+      line-height: 1.5;
+      letter-spacing: 0.1px;
     }
     .quote.neg { border-left-color: var(--bad); }
     .quote.pos { border-left-color: var(--good); }
@@ -250,7 +321,8 @@
       gap: 6px;
       margin-bottom: 3px;
       font-size: 11px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--font-sans);
+      color: var(--ink-2);
     }
     .q-tag {
       padding: 1px 5px;
@@ -330,6 +402,7 @@
   let lastAnalyzedBV = null;
   let pollTimer = null;
   let activeTab = "quotes";
+  let filterDim = null;
   let lastData = null;
   let toastTimer = null;
 
@@ -400,11 +473,18 @@
     return [Math.max(0, Math.round((c - h) * 100)), Math.min(100, Math.round((c + h) * 100))];
   }
 
-  function buildRadarSVG(scores) {
-    const cx = 115, cy = 108, R = 74;
+  function buildRadarSVG(scores, activeDim) {
+    const cx = 118, cy = 109, R = 75;
     const angles = DIMS.map((_, i) => -Math.PI / 2 + (i * 2 * Math.PI) / 5);
     const pt = (r, i) => [cx + r * Math.cos(angles[i]), cy + r * Math.sin(angles[i])];
     const polyStr = (r) => angles.map((_, i) => pt(r, i).join(",")).join(" ");
+
+    const defs = `<defs>
+      <linearGradient id="slRadarWash" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#2E6F68" stop-opacity="0.10"/>
+      </linearGradient>
+    </defs>`;
 
     let rings = [0.25, 0.5, 0.75, 1].map((f) =>
       `<polygon points="${polyStr(R * f)}" fill="none" stroke="#E5E1D8" stroke-width="1"/>`
@@ -415,27 +495,34 @@
       return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E5E1D8" stroke-width="1"/>`;
     }).join("");
 
-    const validPts = [];
-    const dots = DIMS.map((d, i) => {
+    const allPts = [];
+    let validCount = 0;
+    const nodes = DIMS.map((d, i) => {
       const s = (scores && scores[d]) || {};
       const gated = d === "节奏" || s.score == null || Number(s.volume || 0) < GATE_MIN;
       const r = gated ? R * 0.16 : R * Math.max(0.16, s.score / 100);
       const [x, y] = pt(r, i);
-      if (!gated) validPts.push(`${x},${y}`);
-      const [lx, ly] = pt(R + 18, i);
+      allPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      if (!gated) validCount += 1;
+      const [lx, ly] = pt(R + 19, i);
+      const isAct = activeDim === d;
       return `
-        <circle cx="${x}" cy="${y}" r="${gated ? 3.5 : 4.2}"
-          fill="${gated ? "#FFFFFF" : "#4F46E5"}"
-          stroke="${gated ? "#9CA3AF" : "#FFFFFF"}" stroke-width="${gated ? 1.5 : 1.2}"/>
-        <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11.5" font-weight="600"
-          fill="${gated ? "#8F8B82" : "#1C1B18"}">${d}</text>`;
+        <g class="radar-node" data-dim="${d}">
+          <circle cx="${x}" cy="${y}" r="${isAct ? 6.2 : (gated ? 3.8 : 4.6)}"
+            fill="${gated ? "#FFFFFF" : "#4F46E5"}"
+            stroke="${isAct ? "#312E81" : (gated ? "#9CA3AF" : "#FFFFFF")}"
+            stroke-width="${isAct ? 2.2 : (gated ? 1.5 : 1.4)}"/>
+          <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="${isAct ? 12.5 : 11.5}"
+            font-weight="${isAct ? 700 : 600}"
+            fill="${isAct ? "#4F46E5" : (gated ? "#8D8980" : "#1C1B18")}">${d}</text>
+        </g>`;
     }).join("");
 
-    const area = validPts.length >= 3
-      ? `<polygon points="${validPts.join(" ")}" fill="rgba(79,70,229,0.14)" stroke="#4F46E5" stroke-width="1.8"/>`
+    const area = validCount >= 1
+      ? `<polygon points="${allPts.join(" ")}" fill="url(#slRadarWash)" stroke="#4F46E5" stroke-width="1.8" stroke-linejoin="round"/>`
       : "";
 
-    return `<svg viewBox="0 0 230 215">${rings}${axes}${area}${dots}</svg>`;
+    return `<svg viewBox="0 0 236 218">${defs}${rings}${axes}${area}${nodes}</svg>`;
   }
 
   function renderData(res) {
@@ -462,8 +549,9 @@
       const vol = Number(s.volume || 0);
       const gated = d === "节奏" || s.score == null || vol < GATE_MIN;
       const ci = (!gated && s.pos != null) ? wilson(Number(s.pos || 0), Number(s.neg || 0)) : null;
+      const selCls = filterDim === d ? " selected" : "";
       return `
-        <div class="dim-row" data-dim="${d}">
+        <div class="dim-row${selCls}" data-dim="${d}" title="点击筛选「${d}」相关例句与热评">
           <span>${d}</span>
           <div class="bar-bg"><div class="bar-fg" style="width:${gated ? 0 : s.score}%;background:${gated ? "#D1CCC2" : barColor(s.score)}"></div></div>
           <span class="dim-score" style="color:${gated ? "var(--ink-3)" : "var(--ink)"}">${gated ? "—" : s.score.toFixed(0)}</span>
@@ -473,24 +561,37 @@
 
     const counts = (res.heatmap && res.heatmap.counts) || [];
     const mx = Math.max(1, ...counts);
-    const heatBars = counts.map((c, i) => `
-      <div class="heat-bar${c === mx && c > 0 ? " peak" : ""}"
-        style="height:${Math.max(8, Math.round((c / mx) * 100))}%"
-        data-seek="${i * 300}"
-        title="${i * 5}-${(i + 1) * 5} 分钟：${c} 条负面信号（点击跳转）"></div>`).join("");
+    const heatHtml = counts.length <= 1
+      ? `<div class="heat-short">
+          <span>00:00 – 05:00</span>
+          <b>共 ${counts[0] || 0} 条负面信号</b>
+          <span class="heat-hint">点击下方时间戳精确定位</span>
+        </div>`
+      : `<div class="heat">${counts.map((c, i) => `
+          <div class="heat-col">
+            <div class="heat-bar${c === mx && c > 0 ? " peak" : ""}"
+              style="height:${Math.max(10, Math.round((c / mx) * 100))}%"
+              data-seek="${i * 300}"
+              title="${i * 5}-${(i + 1) * 5} 分钟：${c} 条负面信号（点击跳转）"></div>
+          </div>`).join("")}</div>
+        <div class="heat-axis">${counts.map((_, i) => `<span>${i * 5}m</span>`).join("")}</div>`;
 
-    // Collect evidence quotes
+    // Collect evidence quotes (filtered by filterDim when set)
     const allQuotes = [];
     for (const d of DIMS) {
+      if (filterDim && d !== filterDim) continue;
       const q = (res.quotes && res.quotes[d]) || {};
-      for (const x of (q.neg || []).slice(0, 2)) allQuotes.push({ dim: d, pol: "neg", ...x });
-      for (const x of (q.pos || []).slice(0, 2)) allQuotes.push({ dim: d, pol: "pos", ...x });
+      for (const x of (q.neg || []).slice(0, 3)) allQuotes.push({ dim: d, pol: "neg", ...x });
+      for (const x of (q.pos || []).slice(0, 3)) allQuotes.push({ dim: d, pol: "pos", ...x });
     }
-    const comments = res.comments || [];
+    const rawComments = res.comments || [];
+    const comments = filterDim
+      ? rawComments.filter((c) => (c.dims || []).includes(filterDim))
+      : rawComments;
 
     const evHtml = activeTab === "quotes"
       ? (allQuotes.length
-        ? allQuotes.slice(0, 12).map((q) => `
+        ? allQuotes.slice(0, 15).map((q) => `
             <div class="quote ${q.pol}">
               <div class="q-meta">
                 <span class="q-tag ${q.pol}">${q.pol === "neg" ? "负" : "正"}</span>
@@ -499,7 +600,7 @@
               </div>
               <div>${esc(q.text)}</div>
             </div>`).join("")
-        : `<div class="empty">暂无高置信度弹幕例句</div>`)
+        : `<div class="empty">${filterDim ? `「${esc(filterDim)}」暂无高置信度例句` : "暂无高置信度弹幕例句"}</div>`)
       : (comments.length
         ? comments.slice(0, 20).map((c) => `
             <div class="quote ${c.pol === "neg" ? "neg" : (c.pol === "pos" ? "pos" : "")}">
@@ -509,7 +610,7 @@
               </div>
               <div>${esc(c.text)}</div>
             </div>`).join("")
-        : `<div class="empty">未抓到热评（登录 B 站或配置 SESSDATA 可获取更多）</div>`);
+        : `<div class="empty">${filterDim ? `「${esc(filterDim)}」暂无相关热评` : "未抓到热评（登录 B 站或配置 SESSDATA 可获取更多）"}</div>`);
 
     bodyEl.innerHTML = `
       <div class="badge-bar">${modeTip}</div>
@@ -521,19 +622,22 @@
         </div>
       </div>
       <div class="card">
-        <div class="sec-head"><span>五维体验雷达</span><span style="font-weight:400;color:var(--ink-3)">空心点＝守门未评分</span></div>
-        <div class="radar-wrap">${buildRadarSVG(scores)}</div>
+        <div class="sec-head"><span>五维体验雷达</span><span style="font-weight:400;color:var(--ink-3)">点维度可筛选例句</span></div>
+        <div class="radar-wrap" id="slRadarWrap">${buildRadarSVG(scores, filterDim)}</div>
         <div>${dimRows}</div>
       </div>
       ${counts.length ? `
       <div class="card">
-        <div class="sec-head"><span>5 分钟负面时间轴</span><span style="font-weight:400;color:var(--ink-3)">点击柱子秒跳</span></div>
-        <div class="heat">${heatBars}</div>
+        <div class="sec-head"><span>5 分钟负面时间轴</span><span style="font-weight:400;color:var(--ink-3)">${counts.length <= 1 ? "短视频总览" : "点击柱子秒跳"}</span></div>
+        ${heatHtml}
       </div>` : ""}
       <div class="card">
-        <div class="tabs">
-          <button class="tab${activeTab === "quotes" ? " active" : ""}" data-tab="quotes">弹幕例句 · ${allQuotes.length}</button>
-          <button class="tab${activeTab === "comments" ? " active" : ""}" data-tab="comments">高赞热评 · ${comments.length}</button>
+        <div class="tabs-bar">
+          <div class="tabs">
+            <button class="tab${activeTab === "quotes" ? " active" : ""}" data-tab="quotes">弹幕例句 · ${allQuotes.length}</button>
+            <button class="tab${activeTab === "comments" ? " active" : ""}" data-tab="comments">高赞热评 · ${comments.length}</button>
+          </div>
+          ${filterDim ? `<button class="filter-pill" id="slClearFilter">筛选：${esc(filterDim)} ✕</button>` : ""}
         </div>
         <div>${evHtml}</div>
       </div>
@@ -545,6 +649,29 @@
     bodyEl.querySelectorAll("[data-tab]").forEach((el) => {
       el.addEventListener("click", () => {
         activeTab = el.getAttribute("data-tab");
+        if (lastData) renderData(lastData);
+      });
+    });
+    const clearBtn = bodyEl.querySelector("#slClearFilter");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        filterDim = null;
+        if (lastData) renderData(lastData);
+      });
+    }
+    const radarWrap = bodyEl.querySelector("#slRadarWrap");
+    bodyEl.querySelectorAll("[data-dim]").forEach((el) => {
+      const dim = el.getAttribute("data-dim");
+      el.addEventListener("mouseenter", () => {
+        bodyEl.querySelectorAll(".dim-row").forEach((r) => r.classList.toggle("active", r.getAttribute("data-dim") === dim));
+        if (radarWrap) radarWrap.innerHTML = buildRadarSVG(scores, dim);
+      });
+      el.addEventListener("mouseleave", () => {
+        bodyEl.querySelectorAll(".dim-row").forEach((r) => r.classList.remove("active"));
+        if (radarWrap) radarWrap.innerHTML = buildRadarSVG(scores, filterDim);
+      });
+      el.addEventListener("click", () => {
+        filterDim = filterDim === dim ? null : dim;
         if (lastData) renderData(lastData);
       });
     });
@@ -620,6 +747,7 @@
     const bv = getBV();
     if (bv && bv !== currentBV) {
       currentBV = bv;
+      filterDim = null;
       lastData = null;
       lastAnalyzedBV = null;
       if (drawer.classList.contains("open")) {
