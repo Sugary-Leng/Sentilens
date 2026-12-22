@@ -1,0 +1,32 @@
+# Python environment
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Model weights (hosted separately on ModelScope / Hugging Face)
+models/
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+
+# Private cookies & local runtime caches
+data/bilibili/.cookie.txt
+data/bilibili/quality_cache/
+logs/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

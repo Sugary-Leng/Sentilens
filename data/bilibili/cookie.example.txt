@@ -1,0 +1,5 @@
+# Optional: Bilibili SESSDATA cookie for full hot-comment pagination (like >= 100).
+# Copy this file to `.cookie.txt` (git-ignored) and replace the line below with your own SESSDATA value,
+# OR set the environment variable BILI_SESSDATA instead.
+# Never commit `.cookie.txt` to Git!
+YOUR_SESSDATA_HERE

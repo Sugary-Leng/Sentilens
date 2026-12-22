@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentilens · 弹幕质量仪表盘 (v2)</title>
+<style>
+  :root {
+    --bg:#F7F6F3; --card:#FFFFFF; --ink:#1B1A18; --ink-2:#6F6B64; --ink-3:#A9A59D;
+    --accent:#4F46E5; --accent-deep:#3730A3; --accent-soft:rgba(79,70,229,.10);
+    --line:#E7E4DE; --line-2:#D5D1C9; --good:#15803D; --mid:#B45309; --bad:#B91C1C;
+    --m-good:#2E6F68; --m-mid:#AE7C4F; --m-bad:#B64D4D;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { zoom: 1.10; }
+  @media (max-width: 1280px) { html { zoom: 1.05; } }
+  @media (max-width: 960px) { html { zoom: 1; } }
+  body { background:var(--bg); color:var(--ink);
+    font-family:"Source Han Serif SC","Noto Serif SC","Songti SC",serif;
+    padding:28px 24px 56px; }
+  .wrap { max-width:1020px; margin:0 auto; }
+  .kicker { color:var(--ink-3); font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; display:flex; align-items:center; gap:10px; }
+  .kicker::before { content:""; width:22px; height:2px; background:var(--accent); border-radius:2px; }
+  h1 { font-size:30px; font-weight:600; margin:10px 0 4px; letter-spacing:.02em; }
+  .sub { color:var(--ink-2); font-size:13.5px; }
+  .sub b { color:var(--accent-deep); }
+  /* ---- 控制区（统一 40px 高度与柔和反馈） ---- */
+  .ctrl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:24px 0 18px; }
+  .ctrl input[type=text] { flex:0 0 280px; height:40px; background:var(--card); border:1px solid var(--line);
+    border-radius:999px; color:var(--ink); padding:0 18px; font-size:13.5px; outline:none;
+    font-family:inherit; box-shadow:0 1px 2px rgba(27,26,24,.03);
+    transition:border-color .18s ease, box-shadow .18s ease; }
+  .ctrl input[type=text]:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .ctrl select { height:40px; background:var(--card); border:1px solid var(--line); border-radius:999px;
+    color:var(--ink); padding:0 14px; font-size:13px; font-family:inherit; outline:none;
+    box-shadow:0 1px 2px rgba(27,26,24,.03); transition:border-color .18s ease; cursor:pointer; }
+  .ctrl select:hover, .ctrl select:focus { border-color:var(--accent); }
+  .btn { height:40px; display:inline-flex; align-items:center; justify-content:center;
+    border:1px solid var(--line); border-radius:999px; background:var(--card);
+    color:var(--ink); padding:0 20px; font-size:13.5px; font-weight:600; cursor:pointer;
+    font-family:inherit; box-shadow:0 1px 2px rgba(27,26,24,.03);
+    transition:border-color .18s ease, color .18s ease, background-color .18s ease, transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease; }
+  .btn:hover { border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+  .btn:active { transform:translateY(0); }
+  .btn.pri { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .btn.pri:hover { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 6px 16px rgba(79,70,229,.22); }
+  .btn:disabled { opacity:.45; cursor:wait; transform:none; box-shadow:none; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; align-items:center; }
+  .chips .lab { color:var(--ink-3); font-size:12.5px; margin-right:4px; }
+  .chips .sep { width:1px; height:14px; background:var(--line-2); margin:0 4px; }
+  .chip { padding:6px 14px; border:1px solid var(--line); border-radius:999px;
+    background:var(--card); font-size:13px; cursor:pointer; transition:all .18s ease;
+    font-family:inherit; color:var(--ink-2); display:inline-flex; align-items:center; gap:5px; }
+  .chip:hover { border-color:var(--accent); color:var(--accent); }
+  .chip.active { border-color:var(--accent); color:var(--accent-deep);
+    background:var(--accent-soft); font-weight:600; }
+  .hist-wrap { position:relative; }
+  .hist-btn { font-weight:500; color:var(--ink-2); padding:10px 15px; display:inline-flex; align-items:center; gap:5px; }
+  .hist-btn .hcnt { font-size:11.5px; color:var(--ink-3); font-variant-numeric:tabular-nums; }
+  .hist-pop { position:absolute; top:calc(100% + 8px); right:0; min-width:240px; max-width:300px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    box-shadow:0 12px 32px rgba(27,26,24,.10); padding:10px; z-index:40; }
+  .hist-head { display:flex; justify-content:space-between; align-items:center;
+    padding:4px 8px 8px; border-bottom:1px dashed var(--line); margin-bottom:6px;
+    font-size:12px; color:var(--ink-3); }
+  .hist-clr { background:none; border:none; color:var(--ink-3); font-size:12px;
+    cursor:pointer; font-family:inherit; padding:2px 4px; }
+  .hist-clr:hover { color:var(--bad); }
+  .hist-item { width:100%; text-align:left; background:none; border:none; border-radius:9px;
+    padding:8px 10px; cursor:pointer; font-family:inherit; display:flex;
+    justify-content:space-between; align-items:center; gap:10px; color:var(--ink); font-size:13.5px; }
+  .hist-item:hover { background:var(--bg); color:var(--accent-deep); }
+  .hist-item.active { background:var(--accent-soft); color:var(--accent-deep); font-weight:600; }
+  .hist-bv { font-family:ui-monospace,Consolas,monospace; font-size:11px; color:var(--ink-3); flex:none; }
+  .hist-empty { padding:12px 8px; text-align:center; font-size:12.5px; color:var(--ink-3); }
+  /* ---- 首屏雷达模板 ---- */
+  .empty-grid { display:grid; grid-template-columns:340px 1fr; gap:32px; align-items:center; }
+  @media (max-width:780px) { .empty-grid { grid-template-columns:1fr; gap:20px; } }
+  .tpl-ring { fill:none; stroke:var(--line); stroke-width:1; }
+  .tpl-ring.outer { stroke:var(--line-2); stroke-width:1.2; }
+  .tpl-gate { fill:none; stroke:var(--accent); stroke-width:1; stroke-dasharray:3 3; opacity:.42; }
+  .tpl-axis { stroke:var(--line); stroke-width:1; }
+  .tpl-shape { fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.4; stroke-dasharray:5 4; opacity:.75; }
+  .tpl-dot { fill:var(--card); stroke:var(--accent); stroke-width:1.8; }
+  .tpl-lab { font-size:12.5px; fill:var(--ink-2); }
+  .tpl-dash { font-size:11.5px; fill:var(--ink-3); }
+  .tpl-desc { flex:1; font-size:12.5px; color:var(--ink-2); }
+  .tpl-hint { font-size:12.5px; color:var(--ink-3); margin-top:14px; line-height:1.6; }
+  .err { background:#FEF2F2; border:1px solid #FECACA; color:var(--bad);
+    border-radius:12px; padding:14px 18px; margin-bottom:20px; font-size:14px; }
+  .hide { display:none !important; }
+  /* ---- 卡片（精装书页柔阴影 + 柔和鼠标追光） ---- */
+  .card { position:relative; overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:28px 32px; animation:fadeUp .5s cubic-bezier(.22,1,.36,1) both; margin-bottom:22px;
+    box-shadow:0 1px 2px rgba(27,26,24,.03), 0 12px 32px rgba(27,26,24,.05); }
+  .card::before { content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), rgba(79,70,229,.08), transparent 58%);
+    opacity:0; transition:opacity .26s ease; }
+  .card:hover::before { opacity:1; }
+  .card > * { position:relative; z-index:1; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; } }
+  .titlebar { display:block; border-bottom:1px solid var(--line); padding-bottom:16px; }
+  /* ---- 极细分割线数据标尺（替代杂乱圆角胶囊） ---- */
+  .metrics-ribbon { display:flex; align-items:baseline; flex-wrap:wrap; gap:10px 24px;
+    margin-top:14px; padding-top:12px; border-top:1px dashed var(--line);
+    font-variant-numeric:tabular-nums; }
+  .mr-item { display:inline-flex; align-items:baseline; gap:6px; font-size:12.5px; color:var(--ink-3); }
+  .mr-item strong { font-size:14.5px; font-weight:600; color:var(--ink); }
+  .mr-tier { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink); }
+  .mr-dot { width:7px; height:7px; border-radius:50%; flex:none; }
+  /* 互动画像卡: 保留靛蓝强调区, 内部衬线大数字 + 竖细线分栏 + 低调口径说明浮层 */
+  .engage { margin-top:16px; padding:15px 20px 14px; background:var(--accent-soft);
+    border:1px solid rgba(79,70,229,.12); border-radius:14px; position:relative; }
+  .eg-header-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+  .engage .eg-head { font-size:11.5px; color:var(--ink-2); letter-spacing:.12em; margin-bottom:0; }
+  .info-tip { position:relative; display:inline-flex; align-items:center; }
+  .info-btn { background:none; border:none; padding:2px 6px; font-family:inherit; font-size:11.5px;
+    color:var(--ink-2); cursor:pointer; border-radius:6px; transition:color .15s ease, background-color .15s ease; }
+  .info-btn:hover, .info-btn:focus-visible { color:var(--accent-deep); background:rgba(255,255,255,.65); outline:none; }
+  .info-pop { position:absolute; top:calc(100% + 6px); right:0; width:286px; padding:10px 12px;
+    border-radius:10px; background:var(--card); border:1px solid var(--line);
+    box-shadow:0 10px 28px rgba(27,26,24,.12); font-size:11.5px; line-height:1.65;
+    color:var(--ink-2); z-index:25; opacity:0; pointer-events:none; transform:translateY(3px);
+    transition:opacity .16s ease, transform .16s ease; }
+  .info-tip:hover .info-pop, .info-tip:focus-within .info-pop, .info-tip.open .info-pop {
+    opacity:1; pointer-events:auto; transform:translateY(0); }
+  .engage .eg-tag { display:inline-block; font-size:12px; font-weight:600;
+    color:var(--ink); background:var(--card); border:1px solid var(--line);
+    border-radius:999px; padding:4px 14px; }
+  .engage .eg-tag small { font-weight:400; color:var(--ink-2); font-size:11.5px; }
+  .engage .eg-grid { display:grid; grid-template-columns:repeat(4,1fr);
+    border-top:1px solid rgba(79,70,229,.14); margin-top:13px; }
+  .engage .eg-cell { text-align:center; padding:11px 8px 2px;
+    border-left:1px solid rgba(79,70,229,.14); position:relative; }
+  .engage .eg-cell:first-child { border-left:none; }
+  .engage .eg-cell.peak::before { content:""; position:absolute; top:0; left:50%;
+    transform:translateX(-50%); width:24px; height:3px; border-radius:2px; background:var(--accent); }
+  @media (max-width:600px) {
+    .engage .eg-grid { grid-template-columns:repeat(2,1fr); }
+    .engage .eg-cell:nth-child(3) { border-left:none; }
+    .engage .eg-cell:nth-child(n+3) { border-top:1px solid rgba(79,70,229,.14); }
+  }
+  .engage .eg-num { font-size:16.5px; font-weight:600; color:var(--ink);
+    font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .engage .eg-cell.peak .eg-num { color:var(--ink); }
+  .engage .eg-lab { font-size:11.5px; color:var(--ink-3); margin-top:3px; }
+  .engage .eg-note { font-size:11.5px; color:var(--ink-2); margin-top:12px;
+    line-height:1.6; border-top:1px dashed rgba(79,70,229,.16); padding-top:10px; }
+  .vtitle { font-size:19px; font-weight:600; }
+  .vowner { color:var(--ink-3); font-size:13px; margin-top:4px; }
+  .badges { display:flex; gap:8px; flex-wrap:wrap; }
+  .badge { font-size:12px; padding:4px 11px; border:1px solid var(--line);
+    border-radius:999px; color:var(--ink-2); }
+  .badge.acc { border-color:var(--accent); color:var(--accent); }
+  .badge.hot { color:#fff; border-color:transparent; }
+  .main { display:grid; grid-template-columns:340px 1fr; gap:32px; margin-top:24px; }
+  @media (max-width:780px) { .main { grid-template-columns:1fr; } }
+  .sect { font-size:12px; color:var(--ink-3); letter-spacing:.12em; text-transform:uppercase;
+    margin:22px 0 8px; }
+  .dimrow { display:flex; align-items:center; gap:12px; padding:10px 0;
+    border-bottom:1px dashed var(--line); }
+  .dimrow:last-child { border-bottom:none; }
+  .dimname { width:38px; font-size:13.5px; flex:none; }
+  .dbar { flex:1; height:7px; border-radius:999px; background:var(--line); overflow:hidden; position:relative; }
+  .dbar::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--ink-3); }
+  .dbar i { display:block; height:100%; border-radius:999px; background:var(--accent);
+    transition:width .55s cubic-bezier(.3,.75,.3,1); }
+  .dimval { margin-left:auto; width:150px; text-align:right; font-variant-numeric:tabular-nums; font-size:14px; }
+  .dimval.na { color:var(--ink-3); font-size:12px; }
+  .dimval small { color:var(--ink-3); font-size:11px; }
+  /* ---- 动效增强：雷达入场 / 顶点弹出 ---- */
+  @keyframes radarRing { from { transform:scale(.88); opacity:0 } to { transform:scale(1); opacity:1 } }
+  @keyframes dotPop { from { transform:scale(.62); opacity:0 } to { transform:scale(1); opacity:1 } }
+  @keyframes labIn { from { opacity:0 } to { opacity:1 } }
+  @keyframes drawLine { from { stroke-dashoffset:1000 } to { stroke-dashoffset:0 } }
+  @keyframes fillIn { from { opacity:0 } to { opacity:1 } }
+  .ring { fill:none; stroke:var(--line-2); stroke-width:1.4;
+    stroke-dasharray:.1 5; stroke-linecap:round; opacity:.9; }
+  .ring.outer { stroke-width:1.7; stroke-dasharray:.1 4.4; opacity:1; }
+  .raxis { stroke:var(--line); stroke-width:1; stroke-dasharray:.1 4.4; stroke-linecap:round; }
+  .raxis.na { opacity:.45; }
+  .rgrid { transform-box:fill-box; transform-origin:center;
+    animation:radarRing .48s cubic-bezier(.3,.75,.3,1) both; }
+  .rshape { fill:url(#radarWash); opacity:0; animation:fillIn .52s ease 1.02s forwards; }
+  .rline { fill:none; stroke:var(--accent); stroke-width:1.6; stroke-linejoin:round;
+    stroke-linecap:round; stroke-dasharray:1000;
+    animation:drawLine 1.1s cubic-bezier(.4,.6,.3,1) .26s both; }
+  .rvtx { fill:var(--accent); }
+  .rhalo { fill:var(--accent); opacity:.13; }
+  .rvtx-na { fill:none; stroke:var(--ink-3); stroke-width:1.2; }
+  .rvtx-g { transform-box:fill-box; transform-origin:center;
+    animation:dotPop .34s cubic-bezier(.25,.7,.3,1) both; }
+  .rlab { animation:labIn .45s ease both; }
+  .rlab-name { font-size:11.5px; fill:var(--ink-2); letter-spacing:.02em; }
+  .rlab-val { font-size:16px; fill:var(--ink); font-variant-numeric:tabular-nums; font-weight:600; }
+  .rlab-val.na { font-size:13px; fill:var(--ink-3); font-weight:400; }
+  .rnote { text-align:center; font-size:11px; color:var(--ink-3); margin-top:1px;
+    letter-spacing:.04em; line-height:1.6; }
+  .rvtx-g, .rlab { transition:opacity .18s ease, transform .18s ease; }
+  #radarBox.hl .rvtx-g:not(.on), #radarBox.hl .rlab:not(.on) { opacity:.28 !important; }
+  #radarBox.hl .rvtx-g.on { opacity:1 !important; transform:scale(1.5) !important; }
+  #radarBox.hl .rlab.on { opacity:1 !important; }
+  #radarBox.hl .rlab.on .rlab-name { fill:var(--ink); }
+  .dimrow { padding:10px 8px; border-radius:8px; transition:background-color .18s ease, opacity .18s ease, transform .18s ease; outline:none; }
+  .dimrow:hover, .dimrow.on { background:var(--accent-soft); transform:translateX(3px); }
+  #dimRows.hl .dimrow:not(.on) { opacity:.36; }
+  .empty-grid .tpl-node { cursor:pointer; transition:opacity .18s ease; }
+  .empty-grid .tpl-node.on .tpl-dot { fill:var(--accent); }
+  .empty-grid .tpl-node.on .tpl-lab { fill:var(--accent); font-weight:600; }
+  .empty-grid.hl [data-tpl]:not(.on) { opacity:.36; }
+  .empty-grid .dimrow.on { background:var(--accent-soft); transform:translateX(3px); }
+  @media (prefers-reduced-motion:reduce) {
+    .rvtx-g, .rlab, .dimrow { transition:none !important; }
+    .rgrid,.rline,.rshape,.rvtx-g,.rlab,.card { animation:none !important; }
+    .rline { stroke-dashoffset:0 !important; }
+    .rshape { opacity:1 !important; }
+    .dbar i,.mbar i,.hmcol i,.card { transition:none !important; animation:none !important; }
+  }
+  .static *, .static *::before, .static *::after { animation:none !important; transition:none !important; }
+  .static .rline { stroke-dashoffset:0 !important; }
+  .static .rshape { opacity:1 !important; }
+  /* ---- 例句对照 ---- */
+  .nq { font-size:13px; color:var(--ink-2); line-height:1.7; padding:4px 8px; margin:2px 0; border-radius:6px;
+    transition:opacity .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+  #negQuotes.hl .nq:not(.on) { opacity:.32; }
+  #negQuotes.hl .nq.on { background:var(--accent-soft); transform:translateX(3px); box-shadow:0 2px 10px rgba(79,70,229,.08); }
+  /* ---- 热评补充 ---- */
+  .cm-item { padding:8px 10px; margin:6px 0; border-radius:8px; background:var(--bg);
+    border-left:2.5px solid var(--line-2); font-size:12.5px; color:var(--ink-2); line-height:1.65;
+    transition:opacity .18s ease, background-color .18s ease, transform .18s ease; }
+  .cm-item.cm-pos { border-left-color:var(--good); }
+  .cm-item.cm-neg { border-left-color:var(--bad); }
+  .cm-top { display:flex; align-items:center; gap:8px; margin-bottom:3px; flex-wrap:wrap; }
+  .cm-like { font-size:11.5px; font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .cm-tag { font-size:10.5px; padding:0 6px; border-radius:4px; background:var(--accent-soft); color:var(--accent-deep); font-weight:600; }
+  .cm-txt { color:var(--ink-2); }
+  #commentBox.hl .cm-item:not(.on) { opacity:.32; }
+  #commentBox.hl .cm-item.on { background:var(--accent-soft); transform:translateX(3px); }
+  .nq .nq-dim { display:inline-block; font-weight:600; margin-right:6px; }
+  .nq.q-neg { border-left:3px solid rgba(220,38,38,.55); }
+  .nq.q-neg .nq-dim { color:var(--bad); }
+  .nq.q-pos { border-left:3px solid rgba(5,150,105,.55); }
+  .nq.q-pos .nq-dim { color:#059669; }
+  .nq .nq-t { color:var(--ink-3); font-size:11.5px; margin-right:6px; font-variant-numeric:tabular-nums; }
+  .nq a.nq-link { color:var(--accent-deep); text-decoration:none;
+    border-bottom:1px dashed rgba(79,70,229,.35); transition:border-color .15s, color .15s; }
+  .nq a.nq-link:hover { color:var(--accent); border-bottom-style:solid; border-bottom-color:var(--accent); }
+  .nq .badge { display:inline-block; font-size:10px; padding:0 6px; border-radius:4px; margin-right:7px; font-weight:600; }
+  .nq .badge.neg { color:#DC2626; background:rgba(220,38,38,.09); }
+  .nq .badge.pos { color:#059669; background:rgba(5,150,105,.09); }
+  .nq-empty { color:var(--ink-3); font-size:12.5px; }
+  /* ---- 右栏证据 Tab（弹幕例句 / 高赞热评） ---- */
+  .ev-tabs { position:relative; display:flex; align-items:center; gap:20px;
+    margin:24px 0 12px; border-bottom:1px solid var(--line); }
+  .ev-tab { position:relative; background:none; border:none; padding:0 2px 10px;
+    font-family:inherit; font-size:13px; font-weight:500; color:var(--ink-3);
+    cursor:pointer; display:inline-flex; align-items:baseline; gap:5px;
+    transition:color .18s ease; }
+  .ev-tab:hover { color:var(--ink); }
+  .ev-tab[aria-selected="true"] { color:var(--ink); font-weight:600; }
+  .ev-cnt { font-size:11.5px; color:var(--ink-3); font-variant-numeric:tabular-nums; }
+  .ev-tab[aria-selected="true"] .ev-cnt { color:var(--accent); }
+  .ev-bar { position:absolute; bottom:-1px; left:0; height:2px; border-radius:2px;
+    background:var(--accent); width:0; transform:translateX(0);
+    transition:transform .26s cubic-bezier(.22,1,.36,1), width .26s cubic-bezier(.22,1,.36,1); }
+  .ev-meta { font-size:12px; color:var(--ink-3); margin-bottom:8px; line-height:1.6; }
+  /* ---- 热力：连续实心柱（靛蓝淡渐变，高度=负面条数占比） ---- */
+  .hmstrip { display:flex; gap:min(10px,1%); height:152px; padding-top:26px;
+    align-items:flex-end; margin-top:8px; }
+  .hmcol { flex:1; height:100%; display:flex; align-items:flex-end; justify-content:center;
+    cursor:pointer; position:relative; }
+  .hmcol i { width:100%; max-width:14px; height:0; border-radius:3px 3px 0 0;
+    background:linear-gradient(180deg, rgba(79,70,229,.96), rgba(79,70,229,.58));
+    opacity:.86; transition:height .46s cubic-bezier(.22,1,.36,1), opacity .16s ease; position:relative; }
+  .hmcol:hover i { opacity:1; }
+  .hmcol:focus-visible { outline:1.5px solid var(--accent); outline-offset:2px; border-radius:3px; }
+  .hmcol.nojump { cursor:default; }
+  .hmcol.zero::before { content:""; display:block; width:100%; max-width:14px;
+    height:2px; border-radius:1px; background:var(--line-2); }
+  /* 悬停浮签: 首尾列贴边防裁切, 不再用原生 title 避免双提示打架 */
+  .hmcol i em { position:absolute; top:-26px; left:50%; transform:translateX(-50%) translateY(3px);
+    white-space:nowrap; font-style:normal; font-size:11px; line-height:1.5; color:var(--ink-2);
+    background:var(--card); border:1px solid var(--line); border-radius:5px; padding:1px 7px;
+    opacity:0; pointer-events:none; z-index:4;
+    transition:opacity .16s ease, transform .16s ease; }
+  .hmcol:hover i em, .hmcol:focus-visible i em { opacity:1; transform:translateX(-50%) translateY(0); }
+  .hmcol:first-child i em { left:0; transform:translateX(0) translateY(3px); }
+  .hmcol:first-child:hover i em, .hmcol:first-child:focus-visible i em { transform:translateX(0) translateY(0); }
+  .hmcol:last-child i em { left:auto; right:0; transform:translateX(0) translateY(3px); }
+  .hmcol:last-child:hover i em, .hmcol:last-child:focus-visible i em { transform:translateX(0) translateY(0); }
+  .hmaxis { display:flex; gap:min(10px,1%); margin-top:8px; }
+  .hmaxis span { flex:1; text-align:center; font-size:11px; color:var(--ink-2);
+    font-variant-numeric:tabular-nums; }
+  .hmstrip.hmrow { display:block; height:auto; }
+  .hmrow-txt { font-size:12px; color:var(--ink-2); line-height:1.8; margin-top:12px; }
+  /* ---- 模型面板（默认折叠摘要条，点击展开） ---- */
+  .model-card { padding:18px 26px; }
+  .model-toggle { width:100%; background:none; border:none; font-family:inherit;
+    display:flex; justify-content:space-between; align-items:center; gap:14px;
+    flex-wrap:wrap; cursor:pointer; text-align:left; color:var(--ink); padding:2px 0; }
+  .model-toggle:hover .mt-act { color:var(--accent); }
+  .mt-left { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .mt-title { font-size:12px; color:var(--ink-3); letter-spacing:.12em; text-transform:uppercase; }
+  .mt-pill { font-size:12.5px; color:var(--ink-2); background:var(--bg);
+    border:1px solid var(--line); border-radius:999px; padding:3px 12px;
+    font-variant-numeric:tabular-nums; }
+  .mt-pill b { color:var(--m-good); font-weight:600; }
+  .mt-act { font-size:12.5px; color:var(--ink-2); transition:color .15s; white-space:nowrap; }
+  .model-body { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+  .mrow { display:grid; grid-template-columns:172px 1fr 56px; align-items:center;
+    gap:16px; padding:11px 0; border-bottom:1px dashed var(--line); }
+  .mrow:last-of-type { border-bottom:none; }
+  .mname { font-size:13px; color:var(--ink-2); }
+  .mbar { height:7px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .mbar i { display:block; height:100%; border-radius:4px;
+    transition:width .9s cubic-bezier(.2,.7,.2,1); }
+  .mbar i.mg { background:linear-gradient(90deg,#479088,#2E6F68); }
+  .mbar i.mm { background:linear-gradient(90deg,#C79668,#AE7C4F); }
+  .mbar i.mb { background:linear-gradient(90deg,#CE6666,#B64D4D); }
+  .mval { text-align:right; font-variant-numeric:tabular-nums; font-size:14.5px; font-weight:600; }
+  .mgrp { font-size:12px; color:var(--ink-2); letter-spacing:.04em; margin:16px 0 2px; }
+  .mgrp:first-child { margin-top:2px; }
+  .mlegend { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px; font-size:11.5px; color:var(--ink-2); }
+  .mlegend i { display:inline-block; width:14px; height:5px; border-radius:3px; margin-right:6px; vertical-align:middle; }
+  .mnotes-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
+    margin-top:16px; padding-top:14px; border-top:1px dashed var(--line); }
+  @media (max-width:720px) { .mnotes-grid { grid-template-columns:1fr; } }
+  .mn-card { background:var(--bg); border-radius:10px; padding:12px 14px;
+    border-left:2.5px solid var(--line-2); }
+  .mn-card.is-good { border-left-color:var(--m-good); }
+  .mn-card.is-bad { border-left-color:var(--m-bad); }
+  .mn-t { font-size:12.5px; font-weight:600; color:var(--ink); margin-bottom:4px; }
+  .mn-p { font-size:12px; color:var(--ink-2); line-height:1.65; }
+  .foot { color:var(--ink-2); font-size:12px; margin-top:8px; line-height:1.9; }
+  /* ==== 分析加载面板 ==== */
+  .loadtop { display:flex; align-items:center; gap:18px; }
+  .ring-wrap { position:relative; width:72px; height:72px; flex:none; }
+  .ring-wrap svg { transform:rotate(-90deg); }
+  .ring-bg { fill:none; stroke:var(--line); stroke-width:7; }
+  .ring-fg { fill:none; stroke:var(--accent); stroke-width:7; stroke-linecap:round;
+    stroke-dasharray:201.1; stroke-dashoffset:201.1; transition:stroke-dashoffset .45s ease; }
+  .ring-txt { position:absolute; inset:0; display:grid; place-items:center;
+    font-variant-numeric:tabular-nums; font-weight:700; font-size:16px; }
+  .loadinfo { flex:1; min-width:0; }
+  .loadinfo .st { font-size:16px; font-weight:600; }
+  .loadinfo .dt { font-size:12.5px; color:var(--ink-3); margin-top:3px;
+    font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mini-steps { display:flex; flex-wrap:wrap; gap:9px 18px; margin-top:18px; }
+  .mst { font-size:12.5px; color:var(--ink-3); display:flex; align-items:center; gap:6px; }
+  .mst.active { color:var(--ink); font-weight:600; }
+  .mst.done { color:var(--ink-2); }
+  .mst .ico { width:16px; height:16px; display:grid; place-items:center; flex:none; }
+  .mst .spin { width:12px; height:12px; border:2px solid var(--line); border-top-color:var(--accent);
+    border-radius:50%; animation:mrot .8s linear infinite; }
+  @keyframes mrot { to { transform:rotate(360deg); } }
+  .mst .tick { width:14px; height:14px; border-radius:50%; background:var(--good); color:#fff;
+    font-size:9px; display:grid; place-items:center; animation:mpop .3s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes mpop { from { transform:scale(.3); } to { transform:scale(1); } }
+  .skel { margin-top:22px; display:flex; flex-direction:column; gap:14px; }
+  .skel .sk-radar { width:100%; height:170px; border-radius:12px; }
+  .skel .sk-row { display:flex; align-items:center; gap:12px; }
+  .skel .sk-name { width:44px; height:14px; border-radius:6px; flex:none;
+    font-size:13px; display:grid; place-items:center; color:var(--ink-2); }
+  .skel .sk-bar { flex:1; height:10px; border-radius:999px; }
+  .shimmer { background:linear-gradient(90deg,var(--bg) 25%,#E3E0D9 40%,var(--bg) 60%);
+    background-size:400% 100%; animation:sh 2.4s linear infinite; }
+  @keyframes sh { to { background-position:-400% 0; } }
+  .done-state .shimmer { animation:none; background:var(--line); }
+  .drawer { margin-top:20px; border-top:1px dashed var(--line); padding-top:10px; }
+  .dr-btn { font-family:inherit; background:none; border:none; color:var(--accent);
+    font-size:12.5px; cursor:pointer; padding:4px 0; letter-spacing:.05em; }
+  .dr-btn:hover { text-decoration:underline; }
+  .logbox { margin-top:10px; background:var(--bg); border:1px solid var(--line);
+    border-radius:10px; padding:10px 14px; height:118px; overflow:hidden;
+    display:flex; flex-direction:column; justify-content:flex-end; }
+  .logbox .lg { font-family:ui-monospace,Consolas,monospace; font-size:11.5px;
+    color:var(--ink-2); line-height:1.9; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; }
+  .lg .tm { color:var(--ink-3); margin-right:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">Sentilens · Live Dashboard</div>
+  <h1>弹幕质量仪表盘</h1>
+  <div class="sub">五维方面情感模型 · 弹幕质量雷达</div>
+
+  <div class="ctrl">
+    <input type="text" id="bvInput" placeholder="输入 BV 号或粘贴 B 站视频链接" spellcheck="false">
+    <select id="pagesSel">
+      <option value="1" selected>聚合 1 个 P</option>
+      <option value="5">聚合 5 个 P</option>
+    </select>
+    <button class="btn pri" id="btnGo" onclick="doAnalyze()">分 析</button>
+    <div class="hist-wrap" id="exWrap">
+      <button type="button" class="btn hist-btn" id="exBtn" aria-expanded="false" onclick="toggleEx(event)">示例 ▾</button>
+      <div class="hist-pop hide" id="exPop" role="menu"></div>
+    </div>
+    <div class="hist-wrap" id="histWrap">
+      <button type="button" class="btn hist-btn" id="histBtn" aria-expanded="false" onclick="toggleHistory(event)">历史 <span class="hcnt" id="histCnt"></span>▾</button>
+      <div class="hist-pop hide" id="histPop" role="menu"></div>
+    </div>
+  </div>
+
+  <div id="errBox" class="err hide"></div>
+
+  <!-- 首屏雷达模板（未分析前展示） -->
+  <div class="card" id="emptyStage">
+    <div class="empty-grid">
+      <div>
+        <div class="sect" style="margin-top:0">五维雷达 · 模板</div>
+        <div id="tplRadar"></div>
+        <div class="rnote">环间隔 25 分 · 内环虚线为守门线（不足 5 条不评分）</div>
+      </div>
+      <div>
+        <div class="sect" style="margin-top:0">维度说明</div>
+        <div id="tplRows"></div>
+        <div class="tpl-hint">粘贴 BV 号或 B 站视频链接，或点击上方「示例 ▾」选择一个视频开始分析。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分析加载面板 -->
+  <div class="card hide" id="loadPanel">
+    <div class="loadtop">
+      <div class="ring-wrap">
+        <svg width="72" height="72">
+          <circle class="ring-bg" cx="36" cy="36" r="32"></circle>
+          <circle class="ring-fg" id="loadRing" cx="36" cy="36" r="32"></circle>
+        </svg>
+        <div class="ring-txt" id="loadPct">0%</div>
+      </div>
+      <div class="loadinfo">
+        <div class="st" id="loadStage">准备…</div>
+        <div class="dt" id="loadDetail"></div>
+      </div>
+    </div>
+    <div class="mini-steps" id="miniSteps"></div>
+    <div class="skel" id="skel">
+      <div class="sk-radar shimmer"></div>
+      <div class="sk-row"><span class="sk-name shimmer" id="skn0"></span><span class="sk-bar shimmer"></span></div>
+      <div class="sk-row"><span class="sk-name shimmer" id="skn1"></span><span class="sk-bar shimmer"></span></div>
+      <div class="sk-row"><span class="sk-name shimmer" id="skn2"></span><span class="sk-bar shimmer"></span></div>
+      <div class="sk-row"><span class="sk-name shimmer" id="skn3"></span><span class="sk-bar shimmer"></span></div>
+      <div class="sk-row"><span class="sk-name shimmer" id="skn4"></span><span class="sk-bar shimmer"></span></div>
+    </div>
+    <div class="drawer">
+      <button class="dr-btn" id="drBtn" onclick="toggleDrawer()">▸ 分析日志</button>
+      <div id="drawerBox" class="hide"><div class="logbox" id="loadLog"></div></div>
+    </div>
+  </div>
+
+  <div id="result" class="hide">
+    <div class="card" id="panel">
+      <div class="titlebar">
+        <div class="vtitle" id="vTitle"></div>
+        <div class="vowner" id="vOwner"></div>
+        <div class="metrics-ribbon" id="vStats"></div>
+      </div>
+      <div class="engage hide" id="engageBox"></div>
+      <div class="main">
+        <div>
+          <div class="sect">五维雷达</div>
+          <div id="radarBox"></div>
+          <div class="rnote">环间隔 25 分 · 空心圈＝不评分</div>
+          <div class="sect">维度明细</div>
+          <div id="dimRows"></div>
+          <div style="color:var(--ink-2);font-size:11.5px;margin-top:6px;line-height:1.6">提及 &lt;5 条或节奏维仅报提及量不评分（节奏维外验不可区分）；CI 为 95% 置信区间</div>
+        </div>
+        <div>
+          <div class="sect">时间分布热力 <span id="topWin" style="letter-spacing:0;text-transform:none"></span></div>
+          <div class="hmstrip" id="hmStrip"></div>
+          <div class="hmaxis" id="hmAxis"></div>
+          <div class="ev-tabs" id="evTabs" role="tablist" aria-label="证据切换">
+            <button type="button" class="ev-tab" id="tabBtnQuotes" role="tab" aria-selected="true" aria-controls="tabPaneQuotes" onclick="switchEvTab('quotes')">弹幕例句 <span class="ev-cnt" id="cntQuotes"></span></button>
+            <button type="button" class="ev-tab" id="tabBtnComments" role="tab" aria-selected="false" aria-controls="tabPaneComments" onclick="switchEvTab('comments')">高赞热评 <span class="ev-cnt" id="cntComments"></span></button>
+            <span class="ev-bar" id="evBar" aria-hidden="true"></span>
+          </div>
+          <div id="tabPaneQuotes" role="tabpanel" aria-labelledby="tabBtnQuotes">
+            <div id="negQuotes"></div>
+          </div>
+          <div id="tabPaneComments" role="tabpanel" aria-labelledby="tabBtnComments" class="hide">
+            <div class="ev-meta" id="cmStat"></div>
+            <div id="commentBox"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card model-card" id="modelSection" style="margin-top:28px">
+    <button type="button" class="model-toggle" id="modelToggle" onclick="toggleModel()" aria-expanded="false" aria-controls="modelBody">
+      <span class="mt-left">
+        <span class="mt-title">分类器测试水平 · 与上方视频无关</span>
+        <span class="mt-pill">BERT v3 · 负面 F1 <b>88.5%</b>（P 100.0% / R 79.4% · n=87）</span>
+      </span>
+      <span class="mt-act" id="modelToggleTxt">▸ 展开五折明细</span>
+    </button>
+    <div class="model-body hide" id="modelBody">
+      <div id="modelRows"></div>
+      <div class="mlegend"><span><i style="background:var(--m-good)"></i>好 ≥80</span><span><i style="background:var(--m-mid)"></i>中 65–80</span><span><i style="background:var(--m-bad)"></i>差 &lt;65</span><span>分档为固定分界，非统计检验</span></div>
+      <div class="mnotes-grid">
+        <div class="mn-card is-good">
+          <div class="mn-t">体验口径 · 零误报</div>
+          <div class="mn-p">金标准（n=87）已剔除观众自嘲，精确率达 100.0%，“听不懂”类玩梗不再误判。</div>
+        </div>
+        <div class="mn-card is-bad">
+          <div class="mn-t">节奏维 · 只报提及</div>
+          <div class="mn-p">五折极性 macroF1 仅 39.2%，视频间不可区分，仪表盘永久仅报提及量、不打分。</div>
+        </div>
+        <div class="mn-card">
+          <div class="mn-t">评分含义 · 空维非差</div>
+          <div class="mn-p">分数由正负净差合成；某维度为空仅代表观众未讨论该维度，不代表质量差。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    数据口径：弹幕为接口可取的全量（≈弹幕池上限 6000–8000 条/分P）；评论为按热度排序前 5 页抽样（覆盖率 2%–16%，有偏）。<br>
+    空维不代表质量差，只代表没有观众讨论该维度。热度仅划定横向比较范围，不参与质量分。<br>
+    <span id="backendMode" style="color:var(--ink-2)">分类后端：待分析</span>
+  </div>
+</div>
+
+<script>
+const DIMS = ["内容", "讲解", "画面", "音频", "节奏"];
+const EXAMPLES = [
+  { bv: "BV1Eb411u7Fw", name: "宋浩·高等数学", tag: "课程" },
+  { bv: "BV1ys411472E", name: "3Blue1Brown·线性代数", tag: "科普" },
+  { bv: "BV1BK411L7DJ", name: "罗翔·为什么要读书", tag: "社科" },
+  { bv: "BV1f4411M7QC", name: "何同学·5G真实体验", tag: "数码" },
+  { bv: "BV1ED4y1Y7dc", name: "影视飓风·奔跑的样子", tag: "视觉" },
+  { bv: "BV12qnt6VEM1", name: "自驾拉斯维加斯", tag: "PPT同款" },
+];
+const EXAMPLE_MAP = Object.fromEntries(EXAMPLES.map(x => [x.bv, x.name]));
+const API_BASE = location.protocol === "file:" ? "http://127.0.0.1:5000" : "";
+let curRes = null, curBV = "", curPages = "", pollT = null;
+let pendingBV = "", pendingPages = "";
+
+const fmt = n => n == null ? "-" : n >= 1e8 ? (n/1e8).toFixed(1)+"亿" : n >= 1e4 ? (n/1e4).toFixed(1)+"万" : String(n);
+const sc = v => v == null ? "—" : Math.round(v);
+const col = v => v == null ? "var(--ink-3)" : v >= 75 ? "var(--good)" : v >= 40 ? "var(--mid)" : "var(--bad)";
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shortTitle = s => {
+  const clean = String(s || "").replace(/[【\[（(][^】\]）)]*[】\]）)]/g, "").trim() || String(s || "").trim();
+  return clean.length > 11 ? clean.slice(0, 11) + "…" : clean;
+};
+function parseTimeToSec(t) {
+  if (!t) return null;
+  const parts = String(t).trim().split(":").map(x => parseInt(x, 10));
+  if (parts.some(Number.isNaN)) return null;
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  return null;
+}
+const RING_C = 201.1;
+
+/* ---------- 展示口径守门 ---------- */
+const GATE_MIN = 5;
+const NO_SCORE_DIM = "节奏";
+function wilsonCI(pos, neg) {
+  const v = (pos||0) + (neg||0);
+  if (!v) return null;
+  const z = 1.96, p = pos / v, d = 1 + z*z/v;
+  const c = (p + z*z/(2*v)) / d;
+  const h = z*Math.sqrt(p*(1-p)/v + z*z/(4*v*v)) / d;
+  return [Math.max(0, c-h), Math.min(1, c+h)];
+}
+function scoreFromPN(pos, neg) {
+  const v = pos + neg;
+  if (!v) return null;
+  const conf = Math.min(1, v/12);
+  return Math.max(2, Math.min(98, 50 + 45*(pos-neg)/v*conf));
+}
+function scoreCI(s) {
+  if (!s || s.score == null) return null;
+  const ci = wilsonCI(s.pos, s.neg);
+  if (!ci) return null;
+  const v = (s.pos||0) + (s.neg||0);
+  return [scoreFromPN(v*ci[0], v*(1-ci[0])), scoreFromPN(v*ci[1], v*(1-ci[1]))];
+}
+function effScore(dm, s) {
+  if (!s || s.score == null) return null;
+  if (((s.volume != null ? s.volume : (s.pos||0)+(s.neg||0))) < GATE_MIN) return null;
+  if (dm === NO_SCORE_DIM) return null;
+  return s.score;
+}
+
+/* ---------- 数字滚动 ---------- */
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STATIC_MODE = new URLSearchParams(location.search).has("static");
+if (STATIC_MODE) document.documentElement.classList.add("static");
+function countUp(sel, root, dur = 620) {
+  const els = [...(root || document).querySelectorAll(sel)];
+  if (!els.length) return;
+  const items = els.map(el => [el, parseFloat(el.dataset.count), parseInt(el.dataset.dec || "0", 10)]);
+  if (STATIC_MODE || REDUCED) { items.forEach(([el, tv, d]) => { el.textContent = tv.toFixed(d); }); return; }
+  const t0 = performance.now();
+  function frame(now) {
+    const t = Math.min(1, Math.max(0, (now - t0) / dur));
+    const e = 1 - Math.pow(1 - t, 3);
+    items.forEach(([el, tv, d]) => { el.textContent = (tv * e).toFixed(d); });
+    if (t < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 五维雷达 ---------- */
+const R_MIN_RATIO = .16;
+function radarSVG(scores) {
+  const cx = 170, cy = 178, R = 104, N = DIMS.length, MINR = R * R_MIN_RATIO;
+  const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
+  const P = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+  const f = n => n.toFixed(1);
+
+  let grid = "";
+  for (let k = 1; k <= 4; k++) {
+    const pts = DIMS.map((_, i) => P(i, R * k / 4).map(f).join(",")).join(" ");
+    grid += `<polygon class="ring${k === 4 ? " outer" : ""}" points="${pts}"/>`;
+  }
+  DIMS.forEach((d, i) => {
+    const [x, y] = P(i, R);
+    const na = effScore(d, scores[d]) == null;
+    grid += `<line class="raxis${na ? " na" : ""}" x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}"/>`;
+  });
+
+  const vr = DIMS.map(d => {
+    const v = effScore(d, scores[d]);
+    return v == null ? MINR : Math.max(MINR, R * v / 100);
+  });
+  const poly = DIMS.map((d, i) => P(i, vr[i]).map(f).join(",")).join(" ");
+
+  let vtx = "";
+  DIMS.forEach((d, i) => {
+    const v = effScore(d, scores[d]);
+    const [x, y] = P(i, vr[i]);
+    const dl = (.42 + i * .06).toFixed(2);
+    vtx += v == null
+      ? `<g class="rvtx-g" data-i="${i}" style="animation-delay:${dl}s"><circle class="rvtx-na" cx="${f(x)}" cy="${f(y)}" r="3.6"/></g>`
+      : `<g class="rvtx-g" data-i="${i}" style="animation-delay:${dl}s"><circle class="rhalo" cx="${f(x)}" cy="${f(y)}" r="9"/><circle class="rvtx" cx="${f(x)}" cy="${f(y)}" r="3.4"/></g>`;
+  });
+
+  const anchor = ["middle", "start", "start", "end", "end"];
+  const dx = [0, 6, 6, -6, -2], dy = [-6, 0, 8, 8, 0];
+  let labs = "";
+  DIMS.forEach((d, i) => {
+    const v = effScore(d, scores[d]);
+    const [bx, by] = P(i, R + 28);
+    const lx = bx + dx[i], ly = by + dy[i];
+    labs += `<text class="rlab" data-i="${i}" x="${f(lx)}" y="${f(ly)}" text-anchor="${anchor[i]}"
+      style="animation-delay:${(.5 + i * .05).toFixed(2)}s">
+      <tspan class="rlab-name">${d}</tspan>
+      <tspan class="rlab-val${v == null ? " na" : ""}" x="${f(lx)}" dy="15">${sc(v)}</tspan></text>`;
+  });
+
+  return `<svg viewBox="0 0 340 340" width="100%" role="img" aria-label="五维质量雷达图">
+    <defs>
+      <linearGradient id="radarWash" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.14"/>
+        <stop offset="100%" stop-color="#4F46E5" stop-opacity="0.035"/>
+      </linearGradient>
+    </defs>
+    <g class="rgrid">${grid}</g>
+    <polygon class="rshape" points="${poly}"/>
+    <polygon class="rline" points="${poly}" pathLength="1000"/>
+    ${vtx}${labs}
+    <circle cx="${cx}" cy="${cy}" r="1.6" fill="var(--ink-3)"/>
+  </svg>`;
+}
+
+function showErr(m){ const b=document.getElementById("errBox"); b.textContent=m; b.classList.remove("hide"); }
+function clearErr(){ document.getElementById("errBox").classList.add("hide"); }
+function resetBtn(){ const b=document.getElementById("btnGo"); b.disabled=false; b.textContent="分 析"; }
+
+/* ================= 分析加载面板 ================= */
+const STEP_NAMES = ["解析视频信息", "拉取弹幕", "拉取评论区", "模型分类", "五维聚合"];
+
+function renderSteps() {
+  document.getElementById("miniSteps").innerHTML = STEP_NAMES.map((n, i) =>
+    `<div class="mst" id="mst${i}"><span class="ico" id="mic${i}"></span>${n}</div>`).join("");
+}
+function updateSteps(sidx, allDone) {
+  STEP_NAMES.forEach((_, i) => {
+    const el = document.getElementById("mst" + i), ic = document.getElementById("mic" + i);
+    if (!el) return;
+    const want = (allDone || i < sidx) ? "done" : (i === sidx ? "active" : "idle");
+    if (el.dataset.st === want) return;
+    el.dataset.st = want;
+    el.classList.remove("active", "done");
+    if (want === "done") { el.classList.add("done"); ic.innerHTML = '<span class="tick">✓</span>'; }
+    else if (want === "active") { el.classList.add("active"); ic.innerHTML = '<span class="spin"></span>'; }
+    else ic.innerHTML = "";
+  });
+}
+
+function showLoad() {
+  const es = document.getElementById("emptyStage");
+  if (es) es.classList.add("hide");
+  document.getElementById("result").classList.add("hide");
+  document.getElementById("loadPanel").classList.remove("hide");
+  document.getElementById("skel").parentElement.classList.remove("done-state");
+  DIMS.forEach((_, i) => { const n = document.getElementById("skn"+i); n.textContent = ""; n.classList.add("shimmer"); });
+  renderSteps(); updateSteps(0, false);
+  setLoad(0, "准备…", "");
+  document.getElementById("loadLog").innerHTML = "";
+}
+function hideLoad() { document.getElementById("loadPanel").classList.add("hide"); }
+
+function setLoad(pct, stage, detail) {
+  document.getElementById("loadRing").style.strokeDashoffset = RING_C * (1 - Math.min(100, pct) / 100);
+  document.getElementById("loadPct").textContent = Math.round(pct) + "%";
+  document.getElementById("loadStage").textContent = stage;
+  document.getElementById("loadDetail").textContent = detail || "";
+  const lit = pct >= 92 ? 5 : Math.max(0, Math.min(5, Math.floor((pct - 30) / 13)));
+  DIMS.forEach((d, i) => {
+    const n = document.getElementById("skn"+i);
+    if (i < lit && !n.textContent) { n.textContent = d; n.classList.remove("shimmer"); }
+  });
+}
+
+let lastLogs = "";
+function drawLogs(logs) {
+  if (!logs || !logs.length) return;
+  const sig = logs.join("|");
+  if (sig === lastLogs) return;
+  lastLogs = sig;
+  const box = document.getElementById("loadLog");
+  box.innerHTML = logs.map(l => {
+    const [tm, ...rest] = l.split(" ");
+    return `<div class="lg"><span class="tm">${esc(tm)}</span>${esc(rest.join(" "))}</div>`;
+  }).join("");
+}
+
+function toggleDrawer() {
+  const b = document.getElementById("drawerBox");
+  const open = !b.classList.contains("hide");
+  b.classList.toggle("hide", open);
+  document.getElementById("drBtn").textContent = open ? "▸ 分析日志" : "▾ 收起";
+}
+
+let previewShown = false;
+
+async function doAnalyze() {
+  const raw = document.getElementById("bvInput").value.trim();
+  const m = raw.match(/BV[0-9A-Za-z]{10}/);
+  if (!m) { showErr("没找到 BV 号，可以粘贴纯 BV 号或 B 站视频完整链接"); return; }
+  const bv = m[0];
+  document.getElementById("bvInput").value = bv;
+  clearErr();
+  pendingBV = bv; pendingPages = document.getElementById("pagesSel").value;
+  previewShown = false;
+  const btn = document.getElementById("btnGo");
+  btn.disabled = true; btn.textContent = "分析中…";
+  try {
+    const r = await fetch(`${API_BASE}/api/v2/analyze?bv=${bv}&pages=${pendingPages}`);
+    const j = await r.json();
+    if (j.error) { showErr("启动失败：" + j.error); resetBtn(); return; }
+    if (j.cached && j.result) {
+      clearInterval(pollT);
+      hideLoad(); resetBtn();
+      curRes = j.result; curBV = pendingBV; curPages = pendingPages;
+      addRecent(curBV, j.result.title || EXAMPLE_MAP[curBV] || curBV);
+      renderAll(j.result);
+      return;
+    }
+    showLoad();
+    clearInterval(pollT);
+    pollT = setInterval(pollOnce, 200);
+    pollOnce();
+  } catch (e) { showErr("请求后端失败：" + e + "（请确认仪表盘服务已启动）"); resetBtn(); }
+}
+
+async function pollOnce() {
+  try {
+    const r = await fetch(`${API_BASE}/api/v2/progress?bv=${pendingBV}&pages=${pendingPages}`);
+    const j = await r.json();
+    drawLogs(j.logs);
+    updateSteps(j.sidx || 0, Boolean(j.done && !j.error));
+    setLoad(j.pct || 0, j.error ? "出错了" : (j.stage || "…"), j.detail || "");
+    if (j.preview && !j.done && !previewShown) {
+      previewShown = true;
+      hideLoad();
+      curRes = j.preview; curBV = pendingBV; curPages = pendingPages;
+      renderAll(j.preview);
+      const btn = document.getElementById("btnGo");
+      btn.disabled = true; btn.textContent = "精算中…";
+    }
+    if (j.done || j.error) {
+      clearInterval(pollT);
+      hideLoad(); resetBtn();
+      if (curRes && (j.error || !j.result || j.result.error)) document.getElementById("result").classList.remove("hide");
+      else if (!curRes && (j.error || !j.result || j.result.error)) document.getElementById("emptyStage").classList.remove("hide");
+      if (j.error) { showErr("分析失败：" + j.error); }
+      else if (j.result && j.result.error) { showErr("分析失败：" + j.result.error); }
+      else if (j.result) {
+        curRes = j.result; curBV = pendingBV; curPages = pendingPages;
+        addRecent(curBV, j.result.title || EXAMPLE_MAP[curBV] || curBV);
+        renderAll(j.result);
+      }
+      else { showErr("分析未返回结果"); }
+    }
+  } catch (e) { /* 网络抖动忽略, 下一轮再试 */ }
+}
+
+/* ---------- 渲染 ---------- */
+function renderEngage(res) {
+  const box = document.getElementById("engageBox");
+  const e = res.engagement;
+  if (!e || !e.rates) { box.classList.add("hide"); return; }
+  const r = e.rates, ratios = e.ratios || {};
+  const KEYS = [["like", "点赞"], ["coin", "投币"], ["favorite", "收藏"], ["share", "转发"]];
+  const peak = KEYS.map(k => k[0]).reduce((a, b) => ((ratios[b] || 0) > (ratios[a] || 0) ? b : a), "like");
+  const cell = (key, lab) => `
+    <div class="eg-cell${key === peak ? " peak" : ""}">
+      <div class="eg-num">${r[key] == null ? "-" : `<span data-count="${(r[key]*100).toFixed(2)}" data-dec="2">0.00</span>%`}</div>
+      <div class="eg-lab">${lab} · ${fmt(e[key])}</div>
+    </div>`;
+  const raw = e.label || "";
+  const mm = raw.match(/^([^（(]+)[（(](.+)[）)]$/);
+  const tagName = mm ? mm[1] : raw, tagDetail = mm ? mm[2] : "";
+  box.innerHTML = `
+    <div class="eg-header-row">
+      <div class="eg-head">互动画像 · 与同档位典型水平对比</div>
+      <div class="info-tip">
+        <button type="button" class="info-btn" onclick="this.parentElement.classList.toggle('open')" aria-label="查看互动画像口径说明">口径说明 ⓘ</button>
+        <div class="info-pop">先按播放量分档，与同档位典型互动水平对比取最突出一维（比值 ≥1.5 算突出）。点赞＝泛认可，投币＝对 UP 主的认可，转发＝分享价值，收藏＝想再看。只画像、不打分。</div>
+      </div>
+    </div>
+    <div><span class="eg-tag">${esc(tagName)}${tagDetail ? ` <small>· ${esc(tagDetail)}</small>` : ""}</span></div>
+    <div class="eg-grid">
+      ${KEYS.map(([k, lab]) => cell(k, lab)).join("")}
+    </div>`;
+  countUp("[data-count]", box);
+  box.classList.remove("hide");
+}
+
+function renderAll(res) {
+  const es = document.getElementById("emptyStage");
+  if (es) es.classList.add("hide");
+  document.getElementById("result").classList.remove("hide");
+  const bm = document.getElementById("backendMode");
+  if (res.model_backend === "bert-v3") {
+    bm.innerHTML = `分类后端：BERT v3 模型推理（负面检测 体验口径 F1 88.5%）`;
+    bm.style.color = "var(--ink-2)";
+  } else if (res.model_backend === "preview") {
+    bm.innerHTML = `<span style="color:var(--accent);font-weight:600">⚡ 词表秒出预览</span> · BERT v3 正在后台精算五维分数并融合热评，即将自动无感刷新…`;
+    bm.style.color = "var(--ink-2)";
+  } else if (res.model_backend === "lexicon") {
+    bm.innerHTML = `<b style="color:var(--bad)">⚠ 分类后端：词表降级模式</b> —— 模型加载失败，本页结果由词表规则产出，负面检测能力大幅下降，数值不可与模型口径混用`;
+  }
+  const hot = res.heat || {};
+  document.getElementById("vTitle").textContent = res.title || res.bvid;
+  document.getElementById("vOwner").textContent =
+    `${res.owner || ""} · ${res.zone ? res.zone.name : res.tname || ""}${res.zone ? " / " + res.zone.group : ""}`;
+  document.getElementById("vStats").innerHTML = `
+    ${hot.tier ? `<span class="mr-tier"><i class="mr-dot" style="background:${hot.color || "var(--accent)"}"></i>${esc(hot.tier)}</span>` : ""}
+    <span class="mr-item">播放 <strong>${fmt(res.views)}</strong></span>
+    <span class="mr-item">弹幕 <strong>${fmt(res.danmaku_total)}</strong></span>
+    <span class="mr-item">评论 <strong>${fmt(res.reply_total)}</strong></span>
+    <span class="mr-item">样本 <strong>${fmt(res.n_danmaku)}</strong> 条 · ${res.pages_analyzed || 1}P</span>
+    <span class="mr-item" title="判负弹幕占总样本的比例，仅作负面信号密度参考，非质量分">负面信号 <strong>${res.complaint_rate != null ? (res.complaint_rate*100).toFixed(1)+"%" : "-"}</strong></span>`;
+  renderEngage(res);
+  renderRadar(); renderDims(res); renderNegQuotes(res); renderComments(res); renderHeat(res);
+  switchEvTab("quotes");
+  renderChips();
+  if (HL_PARAM != null) setHl(HL_PARAM);
+}
+
+/* 卡片柔和鼠标追光 */
+document.addEventListener("pointermove", e => {
+  const card = e.target && e.target.closest ? e.target.closest(".card") : null;
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  const zoom = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  card.style.setProperty("--mx", ((e.clientX - r.left) / zoom) + "px");
+  card.style.setProperty("--my", ((e.clientY - r.top) / zoom) + "px");
+});
+
+/* 四向悬停联动: i=null 清除; radarBox / dimRows / negQuotes / commentBox */
+function setHl(i) {
+  ["radarBox", "dimRows", "negQuotes", "commentBox"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("hl", i != null);
+    el.querySelectorAll("[data-i]").forEach(n =>
+      n.classList.toggle("on", i != null && n.getAttribute("data-i") === String(i)));
+    el.querySelectorAll("[data-dims]").forEach(n => {
+      const ds = (n.getAttribute("data-dims") || "").split(",").filter(Boolean);
+      n.classList.toggle("on", i != null && ds.includes(String(i)));
+    });
+  });
+}
+function hlTarget(e) {
+  const t = e.target && e.target.closest ? e.target.closest("[data-i]") : null;
+  if (t) return +t.getAttribute("data-i");
+  const td = e.target && e.target.closest ? e.target.closest("[data-dims]") : null;
+  if (td) {
+    const first = (td.getAttribute("data-dims") || "").split(",").filter(Boolean)[0];
+    return first != null ? +first : null;
+  }
+  return null;
+}
+["radarBox", "dimRows", "negQuotes", "commentBox"].forEach(id => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener("mouseover", e => setHl(hlTarget(e)));
+  el.addEventListener("mouseleave", () => setHl(null));
+  el.addEventListener("focusin", e => setHl(hlTarget(e)));
+  el.addEventListener("focusout", () => setHl(null));
+});
+const HL_PARAM = (() => { const m = location.search.match(/[?&]hl=([0-4])(?:&|$)/); return m ? +m[1] : null; })();
+
+function renderRadar() {
+  if (!curRes) return;
+  document.getElementById("radarBox").innerHTML = radarSVG(curRes.scores);
+}
+
+function renderDims(res) {
+  const box = document.getElementById("dimRows");
+  box.innerHTML = DIMS.map((dm, di) => {
+    const s = res.scores[dm] || {};
+    const vol = s.volume != null ? s.volume : (s.pos||0)+(s.neg||0);
+    const eff = effScore(dm, s);
+    let val;
+    if (s.score == null) {
+      val = "无数据";
+    } else if (dm === NO_SCORE_DIM) {
+      val = `提及 ${vol} 条 <small>不评分</small>`;
+    } else if (eff == null) {
+      val = `提及 ${vol} 条 <small>不足${GATE_MIN}条</small>`;
+    } else {
+      const ci = scoreCI(s);
+      const ciTxt = ci ? ` · CI[${Math.round(ci[0])},${Math.round(ci[1])}]` : "";
+      val = `<span data-count="${eff}" data-dec="0">0</span> <small>+${(s.pos||0)}/-${(s.neg||0)}${ciTxt}</small>`;
+    }
+    const w = eff == null ? 0 : Math.max(2, eff);
+    return `<div class="dimrow" data-i="${di}" tabindex="0">
+      <span class="dimname">${dm}</span>
+      <span class="dbar"><i data-v="${w}" style="width:${STATIC_MODE ? w : 0}%"></i></span>
+      <span class="dimval ${eff==null?"na":""}">${val}</span></div>`;
+  }).join("");
+  countUp("[data-count]", box);
+  if (!STATIC_MODE) requestAnimationFrame(() => {
+    box.querySelectorAll(".dbar i").forEach((el, i) => {
+      setTimeout(() => { el.style.width = el.dataset.v + "%"; }, 120 + i * 70);
+    });
+  });
+}
+
+function renderNegQuotes(res) {
+  const box = document.getElementById("negQuotes");
+  const quotes = res.quotes || {};
+  const PER_DIM = 3;
+  const canJump = (res.pages_analyzed || 1) <= 1 && Boolean(curBV);
+  const timeTag = t => {
+    if (!t) return "";
+    const sec = canJump ? parseTimeToSec(t) : null;
+    if (sec != null) {
+      return `<a class="nq-t nq-link" href="https://www.bilibili.com/video/${encodeURIComponent(curBV)}/?t=${sec}" target="_blank" rel="noopener" title="点击跳转到 B 站 ${esc(t)}">${esc(t)} ↗</a>`;
+    }
+    return `<span class="nq-t">${esc(t)}</span>`;
+  };
+  let html = "", any = false, dimIdx = 0, totalQ = 0;
+  const dimList = [...DIMS, ...Object.keys(quotes).filter(k => !DIMS.includes(k))];
+  dimList.forEach(dm => {
+    const q = quotes[dm] || {};
+    const negArr = Array.isArray(q) ? q : (q.neg || []);
+    const posArr = Array.isArray(q) ? [] : (q.pos || []);
+    const rows = [];
+    const di = DIMS.indexOf(dm);
+    const diAttr = di >= 0 ? ` data-i="${di}"` : "";
+    negArr.forEach(qi => {
+      rows.push(`<div class="nq q-neg"${diAttr}><span class="badge neg">负</span><span class="nq-dim">${esc(dm)}</span>${timeTag(qi.t)}${esc(qi.text)}</div>`);
+    });
+    posArr.forEach(qi => {
+      rows.push(`<div class="nq q-pos"${diAttr}><span class="badge pos">正</span><span class="nq-dim">${esc(dm)}</span>${timeTag(qi.t)}${esc(qi.text)}</div>`);
+    });
+    if (!rows.length) return;
+    any = true;
+    totalQ += rows.length;
+    const shown = rows.slice(0, PER_DIM).join("");
+    if (rows.length > PER_DIM) {
+      html += shown + `<div class="nq-more hide" id="nqm${dimIdx}">${rows.slice(PER_DIM).join("")}</div>
+        <button class="dr-btn" onclick="toggleNq(${dimIdx}, this)">▸ 展开其余 ${rows.length - PER_DIM} 条</button>`;
+      dimIdx++;
+    } else {
+      html += shown;
+    }
+  });
+  if (any) {
+    const jumpHint = canJump ? " · 点击时间戳直达 B 站对应位置" : "";
+    html = `<div class="nq-empty" style="margin-bottom:4px;color:var(--ink-2)">红=判负，绿=判正 · 仅展示置信度 ≥0.7 的例句（非随机抽样）${jumpHint}</div>` + html;
+  }
+  const cntQ = document.getElementById("cntQuotes");
+  if (cntQ) cntQ.textContent = totalQ ? `· ${totalQ}` : "";
+  box.innerHTML = any
+    ? html
+    : '<div class="nq-empty">未检出明显负面评价（或该视频无负面讨论）</div>';
+}
+
+function switchEvTab(tab) {
+  const isQ = tab !== "comments";
+  const bq = document.getElementById("tabBtnQuotes");
+  const bc = document.getElementById("tabBtnComments");
+  const pq = document.getElementById("tabPaneQuotes");
+  const pc = document.getElementById("tabPaneComments");
+  const bar = document.getElementById("evBar");
+  if (!bq || !bc || !pq || !pc) return;
+  bq.setAttribute("aria-selected", String(isQ));
+  bc.setAttribute("aria-selected", String(!isQ));
+  pq.classList.toggle("hide", !isQ);
+  pc.classList.toggle("hide", isQ);
+  const active = isQ ? bq : bc;
+  if (bar && active) {
+    bar.style.width = active.offsetWidth + "px";
+    bar.style.transform = `translateX(${active.offsetLeft}px)`;
+  }
+}
+
+function toggleNq(i, btn) {
+  const box = document.getElementById("nqm" + i);
+  const open = !box.classList.contains("hide");
+  box.classList.toggle("hide", open);
+  const n = box.querySelectorAll(".nq").length;
+  btn.textContent = open ? `▸ 展开其余 ${n} 条` : `▾ 收起 ${n} 条`;
+}
+
+function renderComments(res) {
+  const stat = document.getElementById("cmStat");
+  const box = document.getElementById("commentBox");
+  const cntC = document.getElementById("cntComments");
+  const list = Array.isArray(res.comments) ? res.comments : [];
+  const cs = res.comment_stats || {};
+  if (cntC) cntC.textContent = (cs.n || list.length) ? `· ${cs.n || list.length}` : "";
+  if (!list.length) {
+    if (stat) stat.textContent = "";
+    box.innerHTML = '<div class="nq-empty">暂未抓取到点赞 ≥ 100 的高赞热评。</div>';
+    return;
+  }
+  if (stat) stat.textContent = `已抓 ${cs.n || list.length} 条点赞 ≥ 100 热评 · 命中维度 ${cs.hit || 0} 条（高赞按 2–3 票融入评分）`;
+  const rowHtml = c => {
+    const dims = Array.isArray(c.dims) ? c.dims : [];
+    const dimIdxs = dims.map(d => DIMS.indexOf(d)).filter(i => i >= 0).join(",");
+    const cls = c.pol === "pos" ? " cm-pos" : (c.pol === "neg" ? " cm-neg" : "");
+    const tags = dims.map(d => `<span class="cm-tag">${esc(d)}</span>`).join("");
+    return `<div class="cm-item${cls}"${dimIdxs ? ` data-dims="${dimIdxs}"` : ""}>
+      <div class="cm-top"><span class="cm-like">👍 ${fmt(c.like)}</span>${tags}</div>
+      <div class="cm-txt">${esc(c.text)}</div>
+    </div>`;
+  };
+  const SHOW = 3;
+  const shown = list.slice(0, SHOW).map(rowHtml).join("");
+  if (list.length > SHOW) {
+    box.innerHTML = shown + `<div class="hide" id="cmMore">${list.slice(SHOW).map(rowHtml).join("")}</div>
+      <button type="button" class="dr-btn" onclick="toggleCm(this)">▸ 展开其余 ${list.length - SHOW} 条热评</button>`;
+  } else {
+    box.innerHTML = shown;
+  }
+}
+function toggleCm(btn) {
+  const more = document.getElementById("cmMore");
+  const open = !more.classList.contains("hide");
+  more.classList.toggle("hide", open);
+  const n = more.querySelectorAll(".cm-item").length;
+  btn.textContent = open ? `▸ 展开其余 ${n} 条热评` : `▾ 收起 ${n} 条热评`;
+}
+
+function renderHeat(res) {
+  const hm = res.heatmap || { counts: [] }, wmin = hm.window_min || 5;
+  const counts = hm.counts || [], maxc = Math.max(1, ...counts);
+  document.getElementById("topWin").textContent = res.top_window ? `· 高峰 ${res.top_window}` : "";
+  const strip = document.getElementById("hmStrip");
+  const axis = document.getElementById("hmAxis");
+
+  if (!counts.length) {
+    strip.classList.add("hmrow");
+    axis.innerHTML = "";
+    strip.innerHTML = `<div class="hmrow-txt">后端未返回时间分布数据（数据缺失，非零负面）</div>`;
+    return;
+  }
+  if (counts.length <= 2) {
+    const total = counts.reduce((a, b) => a + b, 0);
+    strip.classList.add("hmrow");
+    axis.innerHTML = "";
+    strip.innerHTML = total
+      ? `<div class="hmrow-txt">全片 ${total} 条负面弹幕 · 仅 ${counts.length} 个 ${wmin} 分钟窗口（视频较短），不足以绘制时间分布</div>`
+      : `<div class="hmrow-txt">未检出负面弹幕</div>`;
+    return;
+  }
+  strip.classList.remove("hmrow");
+  const np = res.pages_analyzed || 1, canJump = np <= 1;
+
+  strip.innerHTML = counts.map((c, i) => {
+    const h = c > 0 ? Math.max(6, Math.round(c / maxc * 100)) : 0;
+    const click = canJump && c > 0;
+    const tip = `${c} 条 · ${i*wmin}–${(i+1)*wmin}分${click ? " · 点跳" : ""}`;
+    return `<div class="hmcol${c === 0 ? " zero" : ""}${click ? "" : " nojump"}"
+      ${click ? `role="button" tabindex="0" aria-label="${i*wmin} 到 ${(i+1)*wmin} 分钟 ${c} 条负面，点击跳转 B 站"
+        onclick="jumpTo(${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();jumpTo(${i});}"` : `aria-label="${i*wmin} 到 ${(i+1)*wmin} 分钟 ${c} 条负面"`}><i data-h="${h}" style="height:${STATIC_MODE ? h : 0}%"><em>${tip}</em></i></div>`;
+  }).join("");
+  axis.innerHTML = counts.map((_, i) => `<span>${i * wmin}</span>`).join("");
+  document.getElementById("topWin").textContent += ` · 柱高以峰值 ${maxc} 条为 100%，非绝对量`;
+  requestAnimationFrame(() => {
+    strip.querySelectorAll(".hmcol i").forEach((el, i) => {
+      const go = () => { el.style.height = el.dataset.h + "%"; };
+      if (STATIC_MODE) go(); else setTimeout(go, i * 26);
+    });
+  });
+}
+
+function jumpTo(i) {
+  if (!curBV || ((curRes || {}).pages_analyzed || 1) > 1) return;
+  const wmin = ((curRes || {}).heatmap || {}).window_min || 5;
+  window.open(`https://www.bilibili.com/video/${curBV}/?t=${i * wmin * 60}`, "_blank");
+}
+
+/* ---------- 模型水平静态面板（默认折叠） ---------- */
+const MODEL = [
+  ["负面检测（二分类）"],
+  ["负面检测 F1（体验口径）", 88.5, "var(--m-good)", "mg"],
+  ["负面检测 · 精确率", 100, "var(--m-good)", "mg"],
+  ["负面检测 · 召回率", 79.4, "var(--m-mid)", "mm"],
+  ["逐维极性 macroF1 · 五折交叉验证 · n=1303"],
+  ["画面维 macroF1（五折CV）", 82.0, "var(--m-good)", "mg"],
+  ["音频维 macroF1（五折CV）", 80.4, "var(--m-good)", "mg"],
+  ["内容维 macroF1（五折CV）", 77.6, "var(--m-mid)", "mm"],
+  ["讲解维 macroF1（五折CV）", 72.9, "var(--m-mid)", "mm"],
+  ["节奏维 macroF1（五折CV）", 39.2, "var(--m-bad)", "mb"],
+];
+let modelAnimated = false;
+document.getElementById("modelRows").innerHTML = MODEL.map(([n, v, c, cls]) => v == null ?
+  `<div class="mgrp">${n}</div>` :
+  `<div class="mrow"><span class="mname">${n}</span>
+   <span class="mbar"><i class="${cls}" data-v="${v}" style="width:${STATIC_MODE ? v : 0}%"></i></span>
+   <span class="mval" style="color:${c}">${v}%</span></div>`).join("");
+
+function animateModelBars() {
+  if (modelAnimated || STATIC_MODE) return;
+  modelAnimated = true;
+  requestAnimationFrame(() => {
+    document.querySelectorAll("#modelRows .mbar i").forEach((el, i) => {
+      setTimeout(() => { el.style.width = el.dataset.v + "%"; }, 80 + i * 45);
+    });
+  });
+}
+function toggleModel() {
+  const body = document.getElementById("modelBody");
+  const btn = document.getElementById("modelToggle");
+  const txt = document.getElementById("modelToggleTxt");
+  const open = body.classList.contains("hide");
+  body.classList.toggle("hide", !open);
+  btn.setAttribute("aria-expanded", String(open));
+  txt.textContent = open ? "▾ 收起明细" : "▸ 展开五折明细";
+  if (open) animateModelBars();
+}
+if (STATIC_MODE) {
+  document.getElementById("modelBody").classList.remove("hide");
+  document.getElementById("modelToggle").setAttribute("aria-expanded", "true");
+  document.getElementById("modelToggleTxt").textContent = "▾ 收起明细";
+}
+
+/* ---------- chips: 最近分析记录 + 内置示例（带短标题与选中态） ---------- */
+const RECENT_KEY = "sentilens_recent_bv_v2";
+const LEGACY_RECENT_KEY = "sentilens_recent_bv";
+function getRecents() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) || "null");
+    if (Array.isArray(raw) && raw.length) return raw;
+    const old = JSON.parse(localStorage.getItem(LEGACY_RECENT_KEY) || "[]");
+    return Array.isArray(old) ? old.map(bv => ({ bv, title: EXAMPLE_MAP[bv] || bv })) : [];
+  } catch { return []; }
+}
+function addRecent(bv, title) {
+  const label = EXAMPLE_MAP[bv] || shortTitle(title || bv);
+  const r = [{ bv, title: label }, ...getRecents().filter(x => x.bv !== bv)].slice(0, 6);
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch { /* 隐私模式忽略 */ }
+  renderChips();
+}
+function chipBtn(bv, label) {
+  const active = bv === curBV ? " active" : "";
+  return `<button type="button" class="chip${active}" title="${esc(bv)}" onclick="quickLoad('${esc(bv)}')">${esc(label)}</button>`;
+}
+function renderExamples() {
+  const pop = document.getElementById("exPop");
+  if (!pop) return;
+  const rows = EXAMPLES.map(x => {
+    const active = x.bv === curBV ? " active" : "";
+    return `<button type="button" class="hist-item${active}" role="menuitem" title="${esc(x.bv)}" onclick="pickEx('${esc(x.bv)}')">
+      <span>${esc(x.name)}</span><span class="hist-bv">${esc(x.tag || x.bv.slice(0, 6))}</span>
+    </button>`;
+  }).join("");
+  pop.innerHTML = `<div class="hist-head"><span>示例视频</span><span style="font-size:11.5px;color:var(--ink-3)">${EXAMPLES.length} 个</span></div>${rows}`;
+}
+function toggleEx(e) {
+  if (e) e.stopPropagation();
+  closeHistory();
+  const pop = document.getElementById("exPop");
+  const btn = document.getElementById("exBtn");
+  const open = pop.classList.contains("hide");
+  pop.classList.toggle("hide", !open);
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) renderExamples();
+}
+function closeEx() {
+  const pop = document.getElementById("exPop");
+  const btn = document.getElementById("exBtn");
+  if (!pop || pop.classList.contains("hide")) return;
+  pop.classList.add("hide");
+  btn.setAttribute("aria-expanded", "false");
+}
+function pickEx(bv) {
+  closeEx();
+  quickLoad(bv);
+}
+function renderChips() {
+  renderExamples();
+  renderHistory();
+}
+function renderEmptyTemplate() {
+  const cx = 170, cy = 178, R = 104, N = DIMS.length, MINR = R * R_MIN_RATIO;
+  const ang = i => -Math.PI / 2 + i * 2 * Math.PI / N;
+  const P = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+  const f = n => n.toFixed(1);
+  let grid = "";
+  for (let k = 1; k <= 4; k++) {
+    const pts = DIMS.map((_, i) => P(i, R * k / 4).map(f).join(",")).join(" ");
+    grid += `<polygon class="tpl-ring${k === 4 ? " outer" : ""}" points="${pts}"/>`;
+  }
+  grid += `<polygon class="tpl-gate" points="${DIMS.map((_, i) => P(i, MINR).map(f).join(",")).join(" ")}"/>`;
+  const rFrac = [0.66, 0.56, 0.62, 0.58, R_MIN_RATIO];
+  const poly = DIMS.map((_, i) => P(i, R * rFrac[i]).map(f).join(",")).join(" ");
+  let vtx = "", labs = "";
+  const anchor = ["middle", "start", "start", "end", "end"];
+  const dx = [0, 6, 6, -6, -2], dy = [-6, 0, 8, 8, 0];
+  DIMS.forEach((d, i) => {
+    const [ax, ay] = P(i, R);
+    grid += `<line class="tpl-axis" x1="${cx}" y1="${cy}" x2="${f(ax)}" y2="${f(ay)}"/>`;
+    const [x, y] = P(i, R * rFrac[i]);
+    const [bx, by] = P(i, R + 28);
+    const lx = bx + dx[i], ly = by + dy[i];
+    vtx += `<g class="tpl-node" data-tpl="${i}">
+      <circle class="tpl-dot" cx="${f(x)}" cy="${f(y)}" r="3.6"/>
+      <text class="tpl-lab" x="${f(lx)}" y="${f(ly)}" text-anchor="${anchor[i]}">${d}<tspan class="tpl-dash" x="${f(lx)}" dy="15">—</tspan></text>
+    </g>`;
+  });
+  const el = document.getElementById("tplRadar");
+  if (el) el.innerHTML = `<svg viewBox="0 0 340 340" width="100%" role="img" aria-label="五维质量雷达模板">${grid}<polygon class="tpl-shape" points="${poly}"/>${vtx}${labs}<circle cx="${cx}" cy="${cy}" r="1.8" fill="var(--ink-3)"/></svg>`;
+  const meta = {
+    "内容": "信息量、是否跑题或注水",
+    "讲解": "清晰度与逻辑，已排除观众自嘲",
+    "画面": "画质、字幕清晰度与视觉呈现",
+    "音频": "音量、底噪与背景音乐平衡",
+    "节奏": "信号密度低，仅报提及量不评分",
+  };
+  const rows = document.getElementById("tplRows");
+  if (rows) rows.innerHTML = DIMS.map((d, i) =>
+    `<div class="dimrow" data-tpl="${i}"><span class="dimname">${d}</span><span class="tpl-desc">${meta[d]}</span><span class="dimval na">—</span></div>`
+  ).join("");
+  const eg = document.querySelector("#emptyStage .empty-grid");
+  if (eg) {
+    const setTpl = idx => {
+      eg.classList.toggle("hl", idx != null);
+      eg.querySelectorAll("[data-tpl]").forEach(n =>
+        n.classList.toggle("on", idx != null && n.getAttribute("data-tpl") === String(idx)));
+    };
+    eg.addEventListener("mouseover", e => {
+      const t = e.target && e.target.closest ? e.target.closest("[data-tpl]") : null;
+      setTpl(t ? t.getAttribute("data-tpl") : null);
+    });
+    eg.addEventListener("mouseleave", () => setTpl(null));
+  }
+}
+renderEmptyTemplate();
+function renderHistory() {
+  const rec = getRecents();
+  const cnt = document.getElementById("histCnt");
+  const pop = document.getElementById("histPop");
+  if (!pop) return;
+  if (cnt) cnt.textContent = rec.length ? rec.length : "";
+  if (!rec.length) {
+    pop.innerHTML = '<div class="hist-empty">暂无分析记录</div>';
+    return;
+  }
+  const rows = rec.map(x => {
+    const active = x.bv === curBV ? " active" : "";
+    const label = x.title || EXAMPLE_MAP[x.bv] || x.bv;
+    return `<button type="button" class="hist-item${active}" role="menuitem" onclick="pickHistory('${esc(x.bv)}')">
+      <span>${esc(label)}</span><span class="hist-bv">${esc(x.bv)}</span>
+    </button>`;
+  }).join("");
+  pop.innerHTML = `<div class="hist-head"><span>最近分析</span><button type="button" class="hist-clr" onclick="clearRecents()">清空</button></div>${rows}`;
+}
+function toggleHistory(e) {
+  if (e) e.stopPropagation();
+  closeEx();
+  const pop = document.getElementById("histPop");
+  const btn = document.getElementById("histBtn");
+  const open = pop.classList.contains("hide");
+  pop.classList.toggle("hide", !open);
+  btn.setAttribute("aria-expanded", String(open));
+  if (open) renderHistory();
+}
+function closeHistory() {
+  const pop = document.getElementById("histPop");
+  const btn = document.getElementById("histBtn");
+  if (!pop || pop.classList.contains("hide")) return;
+  pop.classList.add("hide");
+  btn.setAttribute("aria-expanded", "false");
+}
+function pickHistory(bv) {
+  closeHistory();
+  quickLoad(bv);
+}
+function clearRecents() {
+  try { localStorage.removeItem(RECENT_KEY); localStorage.removeItem(LEGACY_RECENT_KEY); } catch { /* 隐私模式忽略 */ }
+  renderHistory();
+}
+document.addEventListener("click", e => {
+  const hw = document.getElementById("histWrap");
+  const ew = document.getElementById("exWrap");
+  if (hw && !hw.contains(e.target)) closeHistory();
+  if (ew && !ew.contains(e.target)) closeEx();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeHistory(); closeEx(); }
+});
+renderChips();
+function quickLoad(bv) { if (document.getElementById("btnGo").disabled) return; document.getElementById("bvInput").value = bv; doAnalyze(); }
+document.getElementById("bvInput").addEventListener("keydown", e => { if (e.key === "Enter") doAnalyze(); });
+(function () {
+  const m = location.search.match(/[?&]bv=([A-Za-z0-9]+)/);
+  if (m) quickLoad(m[1]);
+})();
+</script>
+</body>
+</html>
